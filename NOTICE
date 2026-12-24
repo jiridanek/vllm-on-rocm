@@ -1,0 +1,8 @@
+GLM-5.4 MI300X vLLM recipe
+
+The gfx942 patch script modifies vLLM source files at container startup.
+vLLM is licensed under the Apache License 2.0; see LICENSE.
+
+The GLM-5.4 model weights are not included in this repository. They are
+downloaded from Hugging Face (zai-org/GLM-5.4) and are subject to their
+own license and terms.

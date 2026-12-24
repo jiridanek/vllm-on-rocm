@@ -1,0 +1,17 @@
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: glm-5-4
+  namespace: glm-5-4
+  labels:
+    app: glm-5-4
+spec:
+  host: glm-5-4.apps.example.com
+  to:
+    kind: Service
+    name: glm-5-4
+  port:
+    targetPort: http
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect

@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: glm-5-4
+  namespace: glm-5-4
+  labels:
+    app: glm-5-4
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+  selector:
+    app: glm-5-4
