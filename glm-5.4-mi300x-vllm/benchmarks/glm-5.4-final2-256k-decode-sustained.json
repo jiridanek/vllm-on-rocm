@@ -1,0 +1,68 @@
+{
+  "model": "zai-org/GLM-5.4-FP8",
+  "base_url": "http://127.0.0.1:8000/v1",
+  "runs": 3,
+  "median_ttft_s": 54.31277747405693,
+  "median_decode_s": 2.143817543052137,
+  "median_total_s": 56.456644652877,
+  "median_completion_tokens": 256,
+  "median_prompt_tokens": 252998,
+  "median_decode_tps": 119.41314727536688,
+  "median_prefill_tps": 4658.1672263188375,
+  "results": [
+    {
+      "ttft_s": 0.6718328390270472,
+      "decode_s": 2.0283986288122833,
+      "total_s": 2.7003027610480785,
+      "completion_tokens": 256,
+      "prompt_tokens": 252998,
+      "chunks": 77,
+      "text": "The user wants a detailed, technically precise essay about the history of computer architecture, from vacuum tubes to modern accelerators, covering at least eight distinct milestones and explaining why each mattered. The audit log is just filler/noise \u2014 the actual task is the essay. I should write a comprehensive, well-organized essay. Let me plan the milestones:\n\n1. Vacuum tube machines / stored-program concept (ENIAC, EDVAC, von Neumann architecture) \u2014 1940s\n2. Transistor and discrete logic machines (TX-0, etc.) \u2014 1950s\n3. IBM System/360 and the ISA abstraction (microprogramming, compatibility) \u2014 1964\n4. Integrated circuits and minicomputers (DEC PDP-8/PDP-11) \u2014 1960s\n5. Microprocessors (Intel 4004, 8080, 8086) \u2014 1970s\n6. RISC revolution (IBM 801, MIPS, SPARC, ARM) and pipelining \u2014 1980s\n7. Cache memory and memory hierarchy (also could fold into RISC era; cache invented at IBM 360/85, 1968)\n8. Superscalar",
+      "usage": {
+        "prompt_tokens": 252998,
+        "total_tokens": 253254,
+        "completion_tokens": 256,
+        "completion_tokens_details": {
+          "reasoning_tokens": 256
+        }
+      },
+      "run": 0
+    },
+    {
+      "ttft_s": 54.31277747405693,
+      "decode_s": 2.143817543052137,
+      "total_s": 56.456644652877,
+      "completion_tokens": 256,
+      "prompt_tokens": 252998,
+      "chunks": 80,
+      "text": "The user wants a detailed, technically precise essay about the history of computer architecture, from vacuum tubes to modern accelerators, covering at least eight distinct milestones and explaining why each mattered. The audit log is just noise/padding \u2014 the actual task is the essay. I should write a comprehensive, technically accurate essay.\n\nLet me plan the milestones:\n\n1. Vacuum tube machines / stored-program concept (ENIAC, EDVAC, von Neumann architecture) \u2014 1940s\n2. Transistors and discrete logic (TX-0, IBM 7090) \u2014 1950s\n3. Integrated circuits and IBM System/360 \u2014 1964, instruction set architecture as a durable abstraction, microprogramming\n4. Microprocessors (Intel 4004, 8080) \u2014 1971-1974\n5. Pipelining, cache memory, and RISC (IBM 801, MIPS, SPARC, ARM) \u2014 1980s; also Cray vector machines\n6. Superscalar and out-of-order execution (Pentium Pro, ROB, register renaming, Tomasulo) \u2014 1990s\n7. Multicore / power wall / end of Dennard scaling \u2014",
+      "usage": {
+        "prompt_tokens": 252998,
+        "total_tokens": 253254,
+        "completion_tokens": 256,
+        "completion_tokens_details": {
+          "reasoning_tokens": 256
+        }
+      },
+      "run": 1
+    },
+    {
+      "ttft_s": 54.33902318729088,
+      "decode_s": 2.1688380548730493,
+      "total_s": 56.53902213415131,
+      "completion_tokens": 256,
+      "prompt_tokens": 252998,
+      "chunks": 82,
+      "text": "The user wants a detailed, technically precise essay about the history of computer architecture, from vacuum tubes to modern accelerators, covering at least eight distinct milestones and explaining why each mattered. The audit log is just noise/padding \u2014 the actual task is the essay. I should write a comprehensive, technically accurate essay.\n\nLet me plan the milestones:\n\n1. Vacuum tube machines / stored-program concept (ENIAC, EDVAC, von Neumann architecture, 1945-1952)\n2. Transistors and discrete logic (TX-0, IBM 7090, 1950s)\n3. Integrated circuits and IBM System/360 (1964) \u2014 instruction set architecture as a durable abstraction, microprogramming, family concept\n4. Cache memory and memory hierarchy (IBM System/360 Model 85, 1969; also virtual memory \u2014 Atlas, 1962)\n5. Microprocessors (Intel 4004, 1971; 8080; Moore's Law)\n6. RISC revolution (IBM 801, MIPS, Berkeley RISC, early 1980s) \u2014 pipelining, load-store architecture, delayed branches, register windows\n7. Superscalar and out-of-order execution (CDC",
+      "usage": {
+        "prompt_tokens": 252998,
+        "total_tokens": 253254,
+        "completion_tokens": 256,
+        "completion_tokens_details": {
+          "reasoning_tokens": 256
+        }
+      },
+      "run": 2
+    }
+  ]
+}

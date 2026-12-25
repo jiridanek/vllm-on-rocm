@@ -1,0 +1,68 @@
+{
+  "model": "zai-org/GLM-5.4-FP8",
+  "base_url": "http://127.0.0.1:18098/v1",
+  "runs": 3,
+  "median_ttft_s": 51.76792379099061,
+  "median_decode_s": 2.13542841700837,
+  "median_total_s": 53.90346587498789,
+  "median_completion_tokens": 256,
+  "median_prompt_tokens": 252998,
+  "median_decode_tps": 119.88226716521989,
+  "median_prefill_tps": 4887.1575576695295,
+  "results": [
+    {
+      "ttft_s": 51.341678333003074,
+      "decode_s": 2.2542149999935646,
+      "total_s": 53.59597558301175,
+      "completion_tokens": 256,
+      "prompt_tokens": 252998,
+      "chunks": 85,
+      "text": "The user wants a detailed, technically precise essay about the history of computer architecture, from vacuum tubes to modern accelerators, covering at least eight distinct milestones and explaining why each mattered. The audit log is just filler/noise \u2014 the actual task is the essay. I should ignore the audit log content (it's a distractor) and write the essay.\n\nLet me plan the essay. I want to cover at least eight milestones, technically precise, explaining significance. Possible milestones:\n\n1. Vacuum tube machines: ENIAC (1945), stored-program concept \u2014 EDVAC draft report by von Neumann (1945), Manchester Baby (1948), EDSAC (1949). Explain why stored program mattered: instruction as data, self-modifying code, flexibility, universal machine.\n\n2. Transistors: point-contact transistor 1947 (Bardeen, Brattain, Shockley), first transistorized computers: Manchester Transistor Computer (1953), TRADIC (1954), TX-0 (1956). Why: reliability, power, heat, size; enabled mass production.\n\n3. Integrated circuits: Kilby/Noyce 1958-59, Apollo Guidance Computer, IBM System/360 (1964) \u2014",
+      "usage": {
+        "prompt_tokens": 252998,
+        "total_tokens": 253254,
+        "completion_tokens": 256,
+        "completion_tokens_details": {
+          "reasoning_tokens": 256
+        }
+      },
+      "run": 0
+    },
+    {
+      "ttft_s": 51.76792379099061,
+      "decode_s": 2.13542841700837,
+      "total_s": 53.90346587498789,
+      "completion_tokens": 256,
+      "prompt_tokens": 252998,
+      "chunks": 81,
+      "text": "The user wants a detailed, technically precise essay about the history of computer architecture, from vacuum tubes to modern accelerators, covering at least eight distinct milestones and explaining why each mattered. The audit log is just noise/context \u2014 the actual task is the essay. I should write a comprehensive, technically accurate essay.\n\nLet me plan the milestones:\n\n1. Vacuum tube machines / stored-program concept (ENIAC, EDVAC, von Neumann architecture, 1945-1952)\n2. Transistors and discrete logic (TX-0, IBM 7090, 1950s)\n3. Integrated circuits and IBM System/360 (1964) \u2014 instruction set architecture as a durable abstraction, microprogramming, family concept\n4. Cache memory and memory hierarchy (IBM System/360 Model 85, 1969; also virtual memory, Atlas 1962)\n5. Pipelining and instruction-level parallelism (CDC 6600, IBM 7030 Stretch, 1961-1964)\n6. Microprocessors (Intel 4004, 8080, 8086; 1971-1978)\n7. RISC revolution (IBM 801, MIPS, Berkeley RISC,",
+      "usage": {
+        "prompt_tokens": 252998,
+        "total_tokens": 253254,
+        "completion_tokens": 256,
+        "completion_tokens_details": {
+          "reasoning_tokens": 256
+        }
+      },
+      "run": 1
+    },
+    {
+      "ttft_s": 56.67716579200351,
+      "decode_s": 2.1176642079954036,
+      "total_s": 58.820835666992934,
+      "completion_tokens": 256,
+      "prompt_tokens": 252998,
+      "chunks": 80,
+      "text": "The user wants a detailed, technically precise essay about the history of computer architecture, from vacuum tubes to modern accelerators, covering at least eight distinct milestones and explaining why each mattered. The audit log is just filler/noise \u2014 the actual task is the essay. I should write a comprehensive, technically accurate essay.\n\nLet me plan the milestones:\n\n1. Vacuum tube machines / stored-program concept (ENIAC, EDVAC, von Neumann architecture, 1945-1952)\n2. Transistors and discrete logic (TX-0, IBM 7090, 1950s)\n3. Integrated circuits and IBM System/360 (1964) \u2014 instruction set architecture as a durable abstraction, microprogramming, family concept\n4. Cache memory and memory hierarchy (IBM System/360 Model 85, 1969; also virtual memory \u2014 Atlas, 1962)\n5. Microprocessors (Intel 4004, 1971; 8080; Moore's Law)\n6. RISC revolution (IBM 801, MIPS, Berkeley RISC, early 1980s) \u2014 pipelining, load-store architecture, delayed branches, register windows\n7. Superscalar and out-of-order execution (CDC",
+      "usage": {
+        "prompt_tokens": 252998,
+        "total_tokens": 253254,
+        "completion_tokens": 256,
+        "completion_tokens_details": {
+          "reasoning_tokens": 256
+        }
+      },
+      "run": 2
+    }
+  ]
+}

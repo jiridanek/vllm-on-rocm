@@ -21,8 +21,9 @@ spec:
             - |
               from huggingface_hub import snapshot_download
               p = snapshot_download(
-                  repo_id="zai-org/GLM-5.4",
-                  local_dir="/modelcache/GLM-5.4",
+                  repo_id="zai-org/GLM-5.4-FP8",
+                  revision="8821d1de13c36c09d7eb89c3b5c95dc6d24599cd",
+                  local_dir="/modelcache/GLM-5.4-FP8",
                   max_workers=8,
               )
               print("DOWNLOADED", p, flush=True)

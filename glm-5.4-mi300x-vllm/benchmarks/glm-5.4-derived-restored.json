@@ -1,0 +1,68 @@
+{
+  "model": "zai-org/GLM-5.4",
+  "base_url": "http://127.0.0.1:18089/v1",
+  "runs": 3,
+  "median_ttft_s": 0.663410915993154,
+  "median_decode_s": 2.5266781670216005,
+  "median_total_s": 3.1937937079928815,
+  "median_completion_tokens": 256,
+  "median_prompt_tokens": 50,
+  "median_decode_tps": 101.31880005191475,
+  "median_prefill_tps": 75.36806946438,
+  "results": [
+    {
+      "ttft_s": 0.6600649580068421,
+      "decode_s": 2.54728066700045,
+      "total_s": 3.2074097500008065,
+      "completion_tokens": 256,
+      "prompt_tokens": 50,
+      "chunks": 89,
+      "text": "The user wants a detailed, technically precise essay about the history of computer architecture, from vacuum tubes to modern accelerators. They want at least eight distinct milestones, with explanations of why each mattered.\n\nLet me plan this out. I should cover:\n\n1. Vacuum tube era \u2014 ENIAC, EDVAC, stored-program concept (von Neumann architecture)\n2. Transistors \u2014 point-contact transistor (1947), second-generation machines like TX-0, IBM 7090\n3. Integrated circuits \u2014 third generation, IBM System/360 (1964) \u2014 hugely important for architecture: instruction set architecture as a stable interface, microprogramming, 8-bit bytes, backward compatibility\n4. Microprocessors \u2014 Intel 4004 (1971), 8080, and the microprocessor revolution\n5. RISC vs CISC \u2014 IBM 801, MIPS, SPARC, ARM (early 1980s), pipelining, load-store architecture\n6. Pipelining, superscalar, out-of-order execution \u2014 CDC 6600 (first supercomputer, scoreboarding), IBM 360/91 (Tomasulo's algorithm), then Pentium Pro, etc.\n7. Memory hierarchy and caches \u2014 Wilkes,",
+      "usage": {
+        "prompt_tokens": 50,
+        "total_tokens": 306,
+        "completion_tokens": 256,
+        "completion_tokens_details": {
+          "reasoning_tokens": 256
+        }
+      },
+      "run": 0
+    },
+    {
+      "ttft_s": 0.6670205409754999,
+      "decode_s": 2.5266781670216005,
+      "total_s": 3.1937937079928815,
+      "completion_tokens": 256,
+      "prompt_tokens": 50,
+      "chunks": 88,
+      "text": "The user wants a detailed, technically precise essay about the history of computer architecture, from vacuum tubes to modern accelerators. They want at least eight distinct milestones, with explanations of why each mattered. This is \"Run 2\" \u2014 presumably they're generating multiple versions of this essay, perhaps for comparison purposes. I should write a high-quality, technically accurate, well-organized essay.\n\nLet me plan the milestones. I want to cover a coherent arc from vacuum tubes to modern accelerators. Candidate milestones:\n\n1. ENIAC / vacuum tube machines (1945) \u2014 first general-purpose electronic computer; stored program vs. plugboard; decimal arithmetic; why it mattered: proved electronic computation viable, but exposed the von Neumann bottleneck of manual programming.\n\n2. The stored-program concept / von Neumann architecture \u2014 EDVAC report (1945, \"First Draft of a Report on the EDVAC\"), EDSAC (1949), Manchester Baby (1948). Why it mattered: programs as data, self-modifying code, compilers, the fundamental model that persists.\n\n3. Transistors and discrete-component machines \u2014 TRADIC (1954), IBM 7090; then integrated circuits. Why it mattered: reliability, power,",
+      "usage": {
+        "prompt_tokens": 50,
+        "total_tokens": 306,
+        "completion_tokens": 256,
+        "completion_tokens_details": {
+          "reasoning_tokens": 256
+        }
+      },
+      "run": 1
+    },
+    {
+      "ttft_s": 0.663410915993154,
+      "decode_s": 2.4570902090054005,
+      "total_s": 3.1205653749930207,
+      "completion_tokens": 256,
+      "prompt_tokens": 50,
+      "chunks": 84,
+      "text": "The user wants a detailed, technically precise essay about the history of computer architecture, from vacuum tubes to modern accelerators. They want at least eight distinct milestones, with explanations of why each mattered.\n\nThis is a \"Run 3\" prompt, suggesting they may be generating multiple versions. I should write a high-quality, technically accurate essay. Let me think about what milestones to cover:\n\n1. **ENIAC / vacuum tube era (1945)** \u2014 first general-purpose electronic computer, decimal arithmetic, plugboard programming, ~18,000 vacuum tubes\n2. **Stored-program concept / von Neumann architecture (EDVAC report, 1945; EDSAC 1949; Manchester Baby 1948)** \u2014 program and data in the same memory; the fundamental architectural model\n3. **Transistors (1947 invention; TX-0 1956, IBM 7090)** \u2014 reliability, power, size\n4. **Integrated circuits (1958-59; IBM System/360 1964)** \u2014 the 360 is a huge milestone: instruction set architecture as a stable interface across a family, microprogramming (Wilkes 1951), 8-bit bytes, backward compatibility\n5. **Micro",
+      "usage": {
+        "prompt_tokens": 50,
+        "total_tokens": 306,
+        "completion_tokens": 256,
+        "completion_tokens_details": {
+          "reasoning_tokens": 256
+        }
+      },
+      "run": 2
+    }
+  ]
+}

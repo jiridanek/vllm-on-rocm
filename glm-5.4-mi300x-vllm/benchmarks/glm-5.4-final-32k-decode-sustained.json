@@ -1,0 +1,68 @@
+{
+  "model": "zai-org/GLM-5.4-FP8",
+  "base_url": "http://127.0.0.1:18098/v1",
+  "runs": 3,
+  "median_ttft_s": 6.000474000000395,
+  "median_decode_s": 2.1314229170093313,
+  "median_total_s": 8.20482929199352,
+  "median_completion_tokens": 256,
+  "median_prompt_tokens": 32386,
+  "median_decode_tps": 120.10755723655346,
+  "median_prefill_tps": 5397.240284683821,
+  "results": [
+    {
+      "ttft_s": 6.320208416000241,
+      "decode_s": 2.1314229170093313,
+      "total_s": 8.451709499990102,
+      "completion_tokens": 256,
+      "prompt_tokens": 32386,
+      "chunks": 86,
+      "text": "The user wants a detailed, technically precise essay about the history of computer architecture, from vacuum tubes to modern accelerators, covering at least eight distinct milestones and explaining why each mattered. The audit log is just noise/padding \u2014 the actual task is the essay. I should write a comprehensive, technically accurate essay.\n\nLet me plan the milestones:\n\n1. Vacuum tube machines / stored-program concept \u2014 ENIAC (1945), EDVAC, von Neumann architecture (1945), EDSAC (1949), Manchester Baby (1948). Why it mattered: stored program, general-purpose computing.\n\n2. Transistors and discrete logic \u2014 TRADIC (1954), IBM 7090; then integrated circuits. Why: reliability, power, cost, clock rates.\n\n3. IBM System/360 (1964) \u2014 instruction set architecture as an abstraction, family concept, 8-bit bytes, backward compatibility, microprogramming (Wilkes 1951). Why: ISA decoupled from implementation; software investment.\n\n4. Moore's Law / ICs and microprocessors \u2014 Intel 4004 (1971), 8080, MOS technology. Why: single-chip CPU, personal computing.\n\n5. Cache memory and",
+      "usage": {
+        "prompt_tokens": 32386,
+        "total_tokens": 32642,
+        "completion_tokens": 256,
+        "completion_tokens_details": {
+          "reasoning_tokens": 256
+        }
+      },
+      "run": 0
+    },
+    {
+      "ttft_s": 4.191413374996046,
+      "decode_s": 2.02679674999672,
+      "total_s": 6.218243375013117,
+      "completion_tokens": 256,
+      "prompt_tokens": 32386,
+      "chunks": 82,
+      "text": "The user wants a detailed, technically precise essay about the history of computer architecture, from vacuum tubes to modern accelerators, covering at least eight distinct milestones and explaining why each mattered. The audit log is just noise/context \u2014 the actual task is the essay. I should write a comprehensive, well-organized essay. Let me plan the milestones:\n\n1. Vacuum tube machines (ENIAC, EDVAC, von Neumann architecture, stored-program concept) \u2014 1940s\n2. Transistor and discrete logic (TX-0, IBM 7090) \u2014 1950s\n3. Integrated circuits and IBM System/360 (instruction set architecture as a contract, microprogramming, compatibility) \u2014 1964\n4. Moore's Law / semiconductor scaling and microprocessors (Intel 4004, 8080) \u2014 1971\n5. Pipelining, cache memory, and the RISC revolution (IBM 801, MIPS, SPARC, ARM; Cray-1 vector processing; CDC 6600) \u2014 1960s\u20131980s\n6. Superscalar and out-of-order execution (Tomasulo's algorithm, ROB, Pentium Pro, Alpha 21264)",
+      "usage": {
+        "prompt_tokens": 32386,
+        "total_tokens": 32642,
+        "completion_tokens": 256,
+        "completion_tokens_details": {
+          "reasoning_tokens": 256
+        }
+      },
+      "run": 1
+    },
+    {
+      "ttft_s": 6.000474000000395,
+      "decode_s": 2.204314250004245,
+      "total_s": 8.20482929199352,
+      "completion_tokens": 256,
+      "prompt_tokens": 32386,
+      "chunks": 89,
+      "text": "The user wants a detailed, technically precise essay about the history of computer architecture, from vacuum tubes to modern accelerators, covering at least eight distinct milestones and explaining why each mattered. The audit log is just noise/padding \u2014 the actual task is the essay. I should write a comprehensive, well-organized essay. Let me plan the milestones:\n\n1. Vacuum tube machines (ENIAC, 1945) \u2014 first general-purpose electronic computing; stored program concept (EDSAC/Manchester Baby, von Neumann architecture, 1945-1949).\n2. Transistors (1947 invention; TX-0, 1956) \u2014 reliability, power, size.\n3. Integrated circuits (1958-59; Apollo Guidance Computer, IBM System/360, 1964) \u2014 System/360 introduced the idea of a computer family with a common instruction set architecture (ISA), separating architecture from implementation.\n4. Microprocessors (Intel 4004, 1971; 8080; MOS 6502; Z80) \u2014 CPU on a chip, personal computing.\n5. RISC revolution (IBM 801, MIPS, SPARC, ARM, early 1980s) \u2014 pipelining,",
+      "usage": {
+        "prompt_tokens": 32386,
+        "total_tokens": 32642,
+        "completion_tokens": 256,
+        "completion_tokens_details": {
+          "reasoning_tokens": 256
+        }
+      },
+      "run": 2
+    }
+  ]
+}

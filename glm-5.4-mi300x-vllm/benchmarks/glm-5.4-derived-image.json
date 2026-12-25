@@ -1,0 +1,68 @@
+{
+  "model": "zai-org/GLM-5.4",
+  "base_url": "http://127.0.0.1:18087/v1",
+  "runs": 3,
+  "median_ttft_s": 0.7438046250026673,
+  "median_decode_s": 2.6269045409862883,
+  "median_total_s": 3.421279833011795,
+  "median_completion_tokens": 256,
+  "median_prompt_tokens": 50,
+  "median_decode_tps": 97.45310345532508,
+  "median_prefill_tps": 67.22195361425818,
+  "results": [
+    {
+      "ttft_s": 0.7153851669863798,
+      "decode_s": 2.6102753750164993,
+      "total_s": 3.3257029999804217,
+      "completion_tokens": 256,
+      "prompt_tokens": 50,
+      "chunks": 90,
+      "text": "The user wants a detailed, technically precise essay about the history of computer architecture, from vacuum tubes to modern accelerators. They want at least eight distinct milestones, with explanations of why each mattered.\n\nLet me plan this out. I should cover:\n\n1. Vacuum tube era \u2014 ENIAC, stored-program concept (von Neumann architecture, EDVAC report 1945)\n2. Transistors \u2014 point-contact transistor 1947, TX-0, IBM 7090\n3. Integrated circuits \u2014 Apollo Guidance Computer, IBM System/360 (1964) \u2014 hugely important for the concept of a computer family with a common instruction set architecture\n4. Microprocessors \u2014 Intel 4004 (1971), 8080, Moore's Law\n5. CISC vs RISC debate \u2014 IBM 801, MIPS, SPARC, ARM (1980s), pipelining\n6. Superscalar and out-of-order execution \u2014 Tomasulo's algorithm (IBM 360/91, 1967), Pentium Pro (1995), branch prediction, speculative execution\n7. Cache memory and memory hierarchy \u2014 IBM 360/85 (1968), locality principles\n8. Multicore / power wall \u2014 early",
+      "usage": {
+        "prompt_tokens": 50,
+        "total_tokens": 306,
+        "completion_tokens": 256,
+        "completion_tokens_details": {
+          "reasoning_tokens": 256
+        }
+      },
+      "run": 0
+    },
+    {
+      "ttft_s": 0.7438046250026673,
+      "decode_s": 2.842630083003314,
+      "total_s": 3.586513707996346,
+      "completion_tokens": 256,
+      "prompt_tokens": 50,
+      "chunks": 99,
+      "text": "The user wants a detailed, technically precise essay about the history of computer architecture, from vacuum tubes to modern accelerators. They want at least eight distinct milestones, with explanations of why each mattered. This is \"Run 2\" \u2014 presumably they're generating multiple versions of this essay, perhaps to compare outputs. I should write a high-quality, technically accurate, well-organized essay.\n\nLet me plan the milestones. I want to cover a coherent arc:\n\n1. Vacuum tube machines / stored-program concept \u2014 ENIAC (1945), EDVAC, von Neumann architecture (1945). Why it mattered: general-purpose, stored program, separation of memory and processing.\n\n2. Transistors and discrete logic \u2014 e.g., Manchester Baby actually predates; but transistorized machines: TRADIC (1954), TX-0 (1956). Why: reliability, power, size.\n\n3. Integrated circuits and IBM System/360 (1964) \u2014 the concept of an architecture family, instruction set architecture (ISA) as an abstraction, backward compatibility, microprogramming (Wilkes 1951, used in S/360). Why: ISA abstraction separated architecture from implementation; created the software compatibility ecosystem.\n\n4. Moore's Law and semiconductor scaling (",
+      "usage": {
+        "prompt_tokens": 50,
+        "total_tokens": 306,
+        "completion_tokens": 256,
+        "completion_tokens_details": {
+          "reasoning_tokens": 256
+        }
+      },
+      "run": 1
+    },
+    {
+      "ttft_s": 0.7943020000238903,
+      "decode_s": 2.6269045409862883,
+      "total_s": 3.421279833011795,
+      "completion_tokens": 256,
+      "prompt_tokens": 50,
+      "chunks": 92,
+      "text": "The user wants a detailed, technically precise essay about the history of computer architecture, from vacuum tubes to modern accelerators. They want at least eight distinct milestones, with explanations of why each mattered. This is \"Run 3\" \u2014 presumably they're generating multiple versions of this essay, perhaps to compare outputs. I should write a high-quality, technically accurate, well-organized essay.\n\nLet me plan the milestones. I want to cover a coherent arc:\n\n1. Vacuum tube machines / ENIAC (1945) \u2014 first general-purpose electronic computer; stored program vs. plugboard; why it mattered: speed via electronics, but programming by rewiring showed the need for stored-program concept.\n\n2. Stored-program concept / von Neumann architecture \u2014 EDVAC report (1945), Manchester Baby (1948), EDSAC (1949). Why it mattered: programs as data, self-modifying code, compilers, the fetch-decode-execute cycle; the \"von Neumann bottleneck\" concept.\n\n3. Transistors and integrated circuits \u2014 TRADIC (1954), IBM 7090, then ICs: Apollo Guidance Computer, IBM System/360 (1964). Actually System/360 deserves its own milestone.\n\n4.",
+      "usage": {
+        "prompt_tokens": 50,
+        "total_tokens": 306,
+        "completion_tokens": 256,
+        "completion_tokens_details": {
+          "reasoning_tokens": 256
+        }
+      },
+      "run": 2
+    }
+  ]
+}

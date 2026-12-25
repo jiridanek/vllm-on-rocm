@@ -1,0 +1,68 @@
+{
+  "model": "zai-org/GLM-5.4-FP8",
+  "base_url": "http://127.0.0.1:18097/v1",
+  "runs": 3,
+  "median_ttft_s": 56.88705904199742,
+  "median_decode_s": 0.29637616698164493,
+  "median_total_s": 57.18355195899494,
+  "median_completion_tokens": 34,
+  "median_prompt_tokens": 252994,
+  "median_decode_tps": 116.62266590426134,
+  "median_prefill_tps": 4447.303204991222,
+  "results": [
+    {
+      "ttft_s": 56.68407141699572,
+      "decode_s": 0.3429865000071004,
+      "total_s": 57.02712429201347,
+      "completion_tokens": 40,
+      "prompt_tokens": 252994,
+      "chunks": 13,
+      "text": "I need respond only code MANGO-86420. Should verify exact. User explicitly asks secret code, embedded. I should output only. No issueMANGO-86420",
+      "usage": {
+        "prompt_tokens": 252994,
+        "total_tokens": 253034,
+        "completion_tokens": 40,
+        "completion_tokens_details": {
+          "reasoning_tokens": 32
+        }
+      },
+      "run": 0
+    },
+    {
+      "ttft_s": 56.88705904199742,
+      "decode_s": 0.29637616698164493,
+      "total_s": 57.18355195899494,
+      "completion_tokens": 34,
+      "prompt_tokens": 252994,
+      "chunks": 11,
+      "text": "The user asks for the secret code. It's explicitly stated: MANGO-86420. Reply only withMANGO-86420",
+      "usage": {
+        "prompt_tokens": 252994,
+        "total_tokens": 253028,
+        "completion_tokens": 34,
+        "completion_tokens_details": {
+          "reasoning_tokens": 26
+        }
+      },
+      "run": 1
+    },
+    {
+      "ttft_s": 58.62025558401365,
+      "decode_s": 0.2754588749958202,
+      "total_s": 58.89582574999076,
+      "completion_tokens": 34,
+      "prompt_tokens": 252994,
+      "chunks": 11,
+      "text": "I need respond only code MANGO-86420. Should consider user huge log and explicit secret. StraightMANGO-86420",
+      "usage": {
+        "prompt_tokens": 252994,
+        "total_tokens": 253028,
+        "completion_tokens": 34,
+        "completion_tokens_details": {
+          "reasoning_tokens": 26
+        }
+      },
+      "run": 2
+    }
+  ]
+}

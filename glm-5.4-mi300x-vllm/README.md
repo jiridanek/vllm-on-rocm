@@ -1,8 +1,8 @@
 # GLM-5.4 on 8x AMD Instinct MI300X (gfx942)
 
-Recipe for serving the full **zai-org/GLM-5.4** 754B MXFP8 checkpoint with
-vLLM on one 8x MI300X node, with a 262,144-token context window and
-single-stream decode throughput above the GLM-5.3 deployment on the same
+Recipe for serving the full **zai-org/GLM-5.4-FP8** Block-128 FP8 checkpoint
+(705 GiB) with vLLM on one 8x MI300X node, with a 262,144-token context window
+and single-stream decode throughput above the GLM-5.3 deployment on the same
 hardware.
 
 > **Status:** working engineering recipe, not an upstream-supported AMD/vLLM
@@ -15,17 +15,21 @@ hardware.
 | Check | Result |
 | --- | --- |
 | GLM-5.3 deployed baseline decode | 81.46 tok/s |
-| GLM-5.4 original native-patch baseline | 3.35 tok/s |
-| GLM-5.4 optimized decode (C++ ops + skinny GEMM + MTP=5) | **105-109 tok/s** |
-| 32,688-token needle retrieval | Passed in 8.66 s |
-| 252,990-token needle retrieval (262,144 window) | Passed in 67.13 s |
+| GLM-5.4 MXFP8 original native-patch baseline | 3.35 tok/s |
+| GLM-5.4 MXFP8 optimized decode (C++ ops + skinny GEMM + MTP=5) | 105-109 tok/s |
+| GLM-5.4-FP8 TP8 decode, 32K window | **134.94 tok/s** |
+| GLM-5.4-FP8 TP8 decode, 262K window, sustained 256-token output | **119.41 tok/s** |
+| GLM-5.4-FP8 DP8+EP8 decode (not recommended) | 63.70 tok/s |
+| 32,688-token needle retrieval (FP8 TP8) | Passed in 8.19 s |
+| 252,990-token needle retrieval (FP8 TP8, 262,144 window) | Passed in 54.54 s |
 | Weight load | 282 shards, 726.7 GiB |
 | Weights + non-torch memory | ~97.6 GiB per GPU |
 | KV cache | ~725K BF16 tokens |
 
 See [benchmarks/README.md](./benchmarks/README.md) for methodology, raw JSON,
 and caveats. The 200 tok/s single-stream target is not reached yet; the best
-measured configuration is ~109 tok/s.
+measured configuration is ~135 tok/s with a 32K window and ~120 tok/s with the
+full 262K window.
 
 ## What the derived image changes
 
@@ -55,7 +59,7 @@ script.
 | `manifests/00-priority-class.yaml` | Cluster-scoped `gpu-high-priority` PriorityClass |
 | `manifests/00-pvc.yaml` | 1 TiB RWO PVC for weights and caches |
 | `manifests/00-jit-cache-pvc.yaml` | 20 GiB persistent Triton/AITER JIT cache |
-| `manifests/01-download-job.yaml` | Downloads `zai-org/GLM-5.4` into the PVC |
+| `manifests/01-download-job.yaml` | Downloads `zai-org/GLM-5.4-FP8` into the PVC |
 | `manifests/02-deployment.yaml` | Optimized vLLM Deployment |
 | `manifests/03-service.yaml` | ClusterIP Service on port 8000 |
 | `manifests/04-route.yaml` | Edge Route with a 30-minute HAProxy timeout |
@@ -91,7 +95,7 @@ Before applying, replace these example values:
 | `glm-5-4` namespace | All manifests |
 | `mi300x-node-2` node selector | `01-download-job.yaml`, `02-deployment.yaml` |
 | `lvms-vg1` storage class | `00-pvc.yaml`, `00-jit-cache-pvc.yaml` |
-| `quay.io/jdanek/vllm-glm54-gfx942:latest` image | `02-deployment.yaml`, `docker/build.sh` |
+| `quay.io/jdanek/vllm-glm54-gfx942@sha256:8f0bd03d...` image | `02-deployment.yaml` (pinned digest), `docker/build.sh` |
 | `glm-5-4.apps.example.com` route host | `04-route.yaml` (or remove `host` for auto-assignment) |
 
 ## 1. Build the derived image
@@ -101,9 +105,12 @@ cd docker
 ./build.sh quay.io/jdanek/vllm-glm54-gfx942:latest
 ```
 
-The build stage clones vLLM `v0.32.0`, compiles the C++ extensions for
-`gfx942`, and copies them into the `glm54` image. The first build takes
-about 10-20 minutes. For production, pin the resulting image by digest:
+The build stage checks out vLLM commit
+`5df63a7203cdb9328d824a27b682e77c7b9928be` (v0.32.0), compiles the C++
+extensions for `gfx942`, and copies them into the `glm54` image. The base
+image is pinned by digest and the download Job pins the Hugging Face model
+revision. The first build takes about 10-20 minutes. For production, pin the
+resulting image by digest:
 
 ```bash
 docker inspect --format='{{index .RepoDigests 0}}' \
@@ -117,7 +124,8 @@ docker inspect --format='{{index .RepoDigests 0}}' \
 oc new-project glm-5-4
 # Or: oc create namespace glm-5-4
 
-# The key is generated locally and never stored in git.
+# The key is generated locally and never stored in git. vLLM reads the
+# VLLM_API_KEY environment variable directly; no --api-key argument is needed.
 oc -n glm-5-4 create secret generic glm-5-4-api-key \
   --from-literal=api-key="$(openssl rand -hex 32)"
 ```
@@ -138,8 +146,8 @@ oc wait --for=condition=Complete job/glm-5-4-download \
   -n glm-5-4 --timeout=3600s
 ```
 
-The download is about 726.7 GiB. The Job uses the public
-`zai-org/GLM-5.4` repository; no Hugging Face token is required.
+The download is about 705 GiB. The Job uses the public
+`zai-org/GLM-5.4-FP8` repository; no Hugging Face token is required.
 
 ## 4. Deploy
 
@@ -172,14 +180,14 @@ PF_PID=$!
 trap 'kill $PF_PID' EXIT
 
 VLLM_API_KEY="$API_KEY" python3 tests/test_real.py \
-  --base-url http://127.0.0.1:8000 --model zai-org/GLM-5.4
+  --base-url http://127.0.0.1:8000 --model zai-org/GLM-5.4-FP8
 VLLM_API_KEY="$API_KEY" python3 tests/test_long_context.py \
-  --base-url http://127.0.0.1:8000 --model zai-org/GLM-5.4
+  --base-url http://127.0.0.1:8000 --model zai-org/GLM-5.4-FP8
 VLLM_API_KEY="$API_KEY" python3 tests/test_long_context_256k.py \
-  --base-url http://127.0.0.1:8000 --model zai-org/GLM-5.4
+  --base-url http://127.0.0.1:8000 --model zai-org/GLM-5.4-FP8
 
 VLLM_API_KEY="$API_KEY" python3 tests/bench_openai.py \
-  --base-url http://127.0.0.1:8000/v1 --model zai-org/GLM-5.4 \
+  --base-url http://127.0.0.1:8000/v1 --model zai-org/GLM-5.4-FP8 \
   --runs 3 --warmup 1 --max-tokens 256
 ```
 
@@ -211,9 +219,14 @@ Without an API key, `/v1/models` returns `401`; with the key it returns
   `FULL_DECODE_ONLY` HIP graphs. Inductor/PIECEWISE compilation is not
   validated.
 - **MTP variance:** MTP=5 improves throughput but acceptance rate depends on
-  output content; measured decode ranges from ~105 to ~109 tok/s.
+  output content. MTP=4 measured 121.6 tok/s versus 124.6 tok/s for MTP=5 in
+  the same 262K configuration; sustained 256-token decode at 256K context is
+  ~120 tok/s.
+- **TP8, not DP8+EP8:** FP8 DP8+EP8 works with the AITER FP8 backend but is
+  slower for single-stream decode (63.7 tok/s) and prefill (21.6 s for 32K),
+  so the recipe uses TP8.
 - **Prefill:** the 4096-token budget is enabled by the chunked `fused_q`
-  wrapper. A 252,990-token prompt takes ~67 s end-to-end.
+  wrapper. A 252,990-token prompt takes about a minute end-to-end.
 - **No MTP correctness regression observed:** coding, tool-call, 32K, and
   256K tests pass, but speculative decoding is not validated for every
   sampling configuration.

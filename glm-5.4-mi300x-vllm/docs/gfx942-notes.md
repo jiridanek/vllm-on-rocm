@@ -94,11 +94,30 @@ and prefill chunks at T<=1024.
 - 32,688-token needle prompt: correct retrieval from the reasoning stream.
 - Route: `401` without API key, `200` with key, `/health` `200`.
 
+## FP8 checkpoint results
+
+The official `zai-org/GLM-5.4-FP8` checkpoint (Block-128 FP8, 705 GiB, 142
+shards) loads on gfx942 with `--linear-backend aiter --moe-backend aiter`.
+It is the recommended configuration:
+
+| Configuration | Decode tok/s | 32K retrieval |
+| --- | ---: | ---: |
+| MXFP8 TP8, AITER Triton MXFP8 MoE | 105-109 | 8.66 s |
+| FP8 TP8, AITER FP8 linear/MoE, 32K window | **134.94** | 9.45 s |
+| FP8 TP8, AITER FP8 linear/MoE, 262K window | 120.63 | 8.19 s |
+| FP8 TP8, sustained 256-token decode at 252,998-token context | 119.41 | 54.31 s TTFT |
+| FP8 DP8+EP8, AITER FP8 | 63.70 | 21.58 s |
+| FP8 TP8+EP8, AITER FP8 | 109.41 | 7.09 s |
+
+FP8 DP8+EP8 is functional but slower for single-stream decode and prefill, so
+TP8 remains the recommended topology. The MXFP8 Triton MoE backend rejects
+EP parallel configurations, and Inductor/PIECEWISE compilation rejects the
+MXFP8 backend on ROCm; both paths are therefore not used.
+
 ## Not validated
 
-- FP8 KV cache
-- MTP / speculative decoding
-- CUDA graphs
+- FP8 KV cache (BF16 KV is used)
+- Inductor/PIECEWISE compilation with the MXFP8 backend
 - Sustained throughput or multi-tenant load
-- Contexts longer than 32,768 tokens
+- Contexts longer than 262,144 tokens
 - Any image other than `vllm/vllm-openai-rocm:glm54`

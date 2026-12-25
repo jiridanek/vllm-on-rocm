@@ -1,0 +1,104 @@
+{
+  "model": "glm-5.4-fp8",
+  "base_url": "http://127.0.0.1:18095/v1",
+  "runs": 5,
+  "median_ttft_s": 0.8807685000065248,
+  "median_decode_s": 32.69541487499373,
+  "median_total_s": 33.5762884580181,
+  "median_completion_tokens": 256,
+  "median_prompt_tokens": 50,
+  "median_decode_tps": 7.829844061584158,
+  "median_prefill_tps": 56.76860605213469,
+  "results": [
+    {
+      "ttft_s": 0.8807685000065248,
+      "decode_s": 32.69541487499373,
+      "total_s": 33.5762884580181,
+      "completion_tokens": 256,
+      "prompt_tokens": 50,
+      "chunks": 91,
+      "text": "The user wants a detailed, technically precise essay about the history of computer architecture, from vacuum tubes to modern accelerators. They want at least eight distinct milestones, with explanations of why each mattered.\n\nLet me plan this out. I should cover:\n\n1. Vacuum tube era \u2014 ENIAC, stored-program concept (von Neumann architecture, EDVAC report 1945)\n2. Transistors \u2014 point-contact transistor 1947, first transistorized computers (TX-0, etc.)\n3. Integrated circuits \u2014 Moore's Law, Apollo Guidance Computer, IBM System/360 (1964) \u2014 the concept of a computer family with a unified ISA\n4. Microprocessors \u2014 Intel 4004 (1971), 8080, microprocessor revolution\n5. CISC vs RISC debate \u2014 IBM 801, MIPS, SPARC, ARM (1980s), pipelining\n6. Superscalar and out-of-order execution \u2014 Tomasulo's algorithm (IBM 360/91, 1967), Pentium Pro (1995), branch prediction, speculative execution\n7. Cache memory and memory hierarchy \u2014 IBM 801? Actually cache first appeared in IBM System/360 Model 85 (1969). Memory",
+      "usage": {
+        "prompt_tokens": 50,
+        "total_tokens": 306,
+        "completion_tokens": 256,
+        "completion_tokens_details": {
+          "reasoning_tokens": 256
+        }
+      },
+      "run": 0
+    },
+    {
+      "ttft_s": 0.8328941660001874,
+      "decode_s": 31.19897695898544,
+      "total_s": 32.0319762500003,
+      "completion_tokens": 256,
+      "prompt_tokens": 50,
+      "chunks": 88,
+      "text": "The user wants a detailed, technically precise essay about the history of computer architecture, from vacuum tubes to modern accelerators. They want at least eight distinct milestones, with explanations of why each mattered. This is \"Run 2\" \u2014 presumably they're generating multiple versions of this essay, perhaps to compare outputs. I should write a high-quality, technically accurate, well-organized essay.\n\nLet me plan the milestones. A good arc:\n\n1. Vacuum tube machines and stored-program concept \u2014 ENIAC (1945), EDVAC report (von Neumann, 1945), EDSAC (1949), Manchester Baby (1948). Why it mattered: stored program, general-purpose computing, the von Neumann architecture (single memory for instructions and data), the von Neumann bottleneck concept.\n\n2. Transistors \u2014 invention 1947 (Bardeen, Brattain, Shockley at Bell Labs), first transistorized computers: Manchester Transistor Computer (1953), TRADIC (1954), TX-0 (1956). Why: reliability, power, size, enabling mass production.\n\n3. Integrated circuits \u2014 Kilby/Noyce 1958\u201359, Apollo Guidance Computer, IBM System/360 (1964",
+      "usage": {
+        "prompt_tokens": 50,
+        "total_tokens": 306,
+        "completion_tokens": 256,
+        "completion_tokens_details": {
+          "reasoning_tokens": 256
+        }
+      },
+      "run": 1
+    },
+    {
+      "ttft_s": 1.5629029169795103,
+      "decode_s": 32.921930583019275,
+      "total_s": 34.484901916992385,
+      "completion_tokens": 256,
+      "prompt_tokens": 50,
+      "chunks": 94,
+      "text": "The user wants a detailed, technically precise essay about the history of computer architecture, from vacuum tubes to modern accelerators. They want at least eight distinct milestones, with explanations of why each mattered.\n\nThis is a \"Run 3\" prompt, which suggests they may be comparing outputs across multiple runs. I should produce a high-quality, technically accurate essay.\n\nLet me plan the milestones I want to cover:\n\n1. **ENIAC and vacuum tube era (1945)** \u2014 first general-purpose electronic computer; no stored program; programmed by plugboard rewiring. Why it mattered: demonstrated electronic computation speed (orders of magnitude over electromechanical relays), but exposed the von Neumann bottleneck of programming by rewiring.\n\n2. **Stored-program concept / von Neumann architecture (EDVAC report, 1945; EDSAC 1949; Manchester Baby 1948)** \u2014 program and data in the same memory. Why it mattered: foundational model; enabled self-modifying code, compilers, and general-purpose computing; established the fetch-decode-execute cycle.\n\n3. **Transistors (1947 invention; TX-0 1956, IBM 7090)** \u2014 replaced vacuum tubes. Why it mattered: reliability",
+      "usage": {
+        "prompt_tokens": 50,
+        "total_tokens": 306,
+        "completion_tokens": 256,
+        "completion_tokens_details": {
+          "reasoning_tokens": 256
+        }
+      },
+      "run": 2
+    },
+    {
+      "ttft_s": 0.8980822089943103,
+      "decode_s": 34.19465874999878,
+      "total_s": 35.09286316699581,
+      "completion_tokens": 256,
+      "prompt_tokens": 50,
+      "chunks": 97,
+      "text": "The user wants a detailed, technically precise essay about the history of computer architecture, from vacuum tubes to modern accelerators. They want at least eight distinct milestones, with explanations of why each mattered. This is \"Run 4\" \u2014 presumably part of a series of runs, but that doesn't change what I need to do.\n\nLet me plan the essay carefully. I should cover:\n\n1. **Vacuum tube machines / ENIAC (1945)** \u2014 first general-purpose electronic computer. Why it mattered: electronic speed vs. electromechanical relays; demonstrated feasibility. Technical details: ~18,000 vacuum tubes, decimal arithmetic, 20 accumulators, programmed by plugboard wiring, ~5,000 additions/second, power consumption ~150 kW, reliability issues (tube burnout).\n\n2. **The stored-program concept / von Neumann architecture (EDVAC report 1945; EDSAC 1949; Manchester Baby 1948)** \u2014 programs stored in memory as data. Why it mattered: eliminated rewiring, enabled self-modifying code, compilers, and the entire software ecosystem. Technical: separation of CPU, memory, I/O; fetch-decode-execute cycle; the von Neumann bottleneck.\n\n3. **",
+      "usage": {
+        "prompt_tokens": 50,
+        "total_tokens": 306,
+        "completion_tokens": 256,
+        "completion_tokens_details": {
+          "reasoning_tokens": 256
+        }
+      },
+      "run": 3
+    },
+    {
+      "ttft_s": 0.8222237080044579,
+      "decode_s": 30.214979292009957,
+      "total_s": 31.03728850002517,
+      "completion_tokens": 256,
+      "prompt_tokens": 50,
+      "chunks": 85,
+      "text": "The user wants a detailed, technically precise essay about the history of computer architecture, from vacuum tubes to modern accelerators. They want at least eight distinct milestones, with explanations of why each mattered.\n\nThis is a \"Run 5\" prompt, which suggests they may be running multiple generations and comparing outputs. I should aim for a high-quality, technically accurate, well-structured essay.\n\nLet me plan the milestones I want to cover:\n\n1. **Vacuum tube machines / ENIAC (1945)** \u2014 first general-purpose electronic computer; no stored program; rewiring required; ~18,000 tubes; decimal arithmetic; 20 accumulators of 10 digits.\n\n2. **Stored-program concept / von Neumann architecture (EDVAC report 1945; EDSAC 1949; Manchester Baby 1948)** \u2014 program in memory, same as data; the fundamental architectural model that persists today. Why it mattered: eliminated rewiring, enabled self-modifying code, enabled compilers, subroutines, and the entire software ecosystem.\n\n3. **Transistors (1947 invention; TX-0 1956, IBM 7090 1959)** \u2014 reliability, power, size. Why it mattered: made",
+      "usage": {
+        "prompt_tokens": 50,
+        "total_tokens": 306,
+        "completion_tokens": 256,
+        "completion_tokens_details": {
+          "reasoning_tokens": 256
+        }
+      },
+      "run": 4
+    }
+  ]
+}

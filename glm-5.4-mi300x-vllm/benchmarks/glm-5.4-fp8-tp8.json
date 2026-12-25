@@ -1,0 +1,68 @@
+{
+  "model": "glm-5.4-fp8",
+  "base_url": "http://127.0.0.1:18090/v1",
+  "runs": 3,
+  "median_ttft_s": 0.8474895419785753,
+  "median_decode_s": 1.8970866249874234,
+  "median_total_s": 2.7779464579944033,
+  "median_completion_tokens": 256,
+  "median_prompt_tokens": 50,
+  "median_decode_tps": 134.94375882898711,
+  "median_prefill_tps": 58.99777817112463,
+  "results": [
+    {
+      "ttft_s": 0.7947930000082124,
+      "decode_s": 1.8948802079830784,
+      "total_s": 2.689737790991785,
+      "completion_tokens": 256,
+      "prompt_tokens": 50,
+      "chunks": 91,
+      "text": "The user wants a detailed, technically precise essay about the history of computer architecture, from vacuum tubes to modern accelerators. They want at least eight distinct milestones, with explanations of why each mattered.\n\nLet me plan this out. I should cover:\n\n1. Vacuum tube era \u2014 ENIAC, EDVAC, stored-program concept (von Neumann architecture)\n2. Transistors \u2014 point-contact transistor (1947), second generation machines like TX-0, IBM 7090\n3. Integrated circuits \u2014 third generation, IBM System/360 (1964) \u2014 hugely important for architecture: instruction set architecture as an abstraction, compatibility across implementations\n4. Moore's Law and microprocessors \u2014 Intel 4004 (1971), 8080, microprocessor revolution\n5. RISC vs CISC \u2014 early 1980s, IBM 801, MIPS, SPARC, ARM; pipelining, load-store architecture, delayed branches\n6. Pipelining and superscalar / out-of-order execution \u2014 CDC 6600 (first supercomputer, scoreboarding, 1964), IBM 360/91 (Tomasulo's algorithm, 1967), then out-of-order in the 1990s (P",
+      "usage": {
+        "prompt_tokens": 50,
+        "total_tokens": 306,
+        "completion_tokens": 256,
+        "completion_tokens_details": {
+          "reasoning_tokens": 256
+        }
+      },
+      "run": 0
+    },
+    {
+      "ttft_s": 0.8474895419785753,
+      "decode_s": 2.0635712910152506,
+      "total_s": 2.9110979169781785,
+      "completion_tokens": 256,
+      "prompt_tokens": 50,
+      "chunks": 98,
+      "text": "The user wants a detailed, technically precise essay about the history of computer architecture, from vacuum tubes to modern accelerators. They want at least eight distinct milestones, with explanations of why each mattered.\n\nThis is a \"Run 2\" prompt, which suggests they may be comparing outputs, but that doesn't change what I should do \u2014 write an excellent essay.\n\nLet me plan the milestones. I want to cover a coherent arc:\n\n1. **ENIAC / vacuum tube era (1945)** \u2014 first general-purpose electronic computer; no stored program; programmed by plugboard; decimal arithmetic; ~18,000 tubes; ~5,000 additions/second. Why it mattered: proved electronic computation viable, but exposed the von Neumann bottleneck of manual programming.\n\n2. **Stored-program concept / von Neumann architecture (EDSAC 1949, EDVAC 1945 report, Manchester Baby 1948)** \u2014 program and data in the same memory. Why it mattered: foundation of nearly all subsequent architectures; enabled self-modifying code, compilers, and general-purpose computing.\n\n3. **Transistors and second generation (TX-0, IBM 7090, etc., mid-1950s)** \u2014 discrete transistors",
+      "usage": {
+        "prompt_tokens": 50,
+        "total_tokens": 306,
+        "completion_tokens": 256,
+        "completion_tokens_details": {
+          "reasoning_tokens": 256
+        }
+      },
+      "run": 1
+    },
+    {
+      "ttft_s": 0.8807979169941973,
+      "decode_s": 1.8970866249874234,
+      "total_s": 2.7779464579944033,
+      "completion_tokens": 256,
+      "prompt_tokens": 50,
+      "chunks": 90,
+      "text": "The user wants a detailed, technically precise essay about the history of computer architecture, from vacuum tubes to modern accelerators. They want at least eight distinct milestones, with explanations of why each mattered.\n\nLet me plan this out. I should cover:\n\n1. Vacuum tube machines (ENIAC, EDVAC, von Neumann architecture) \u2014 stored-program concept\n2. Transistors and discrete logic (TX-0, IBM 7090)\n3. Integrated circuits and IBM System/360 \u2014 instruction set architecture as a stable contract, microprogramming, family concept\n4. Moore's Law and microprocessors (Intel 4004, 8080)\n5. RISC revolution (IBM 801, MIPS, SPARC, ARM) \u2014 pipelining, load-store architecture\n6. Superscalar and out-of-order execution (CDC 6600 as precursor, then Pentium Pro, ROB, register renaming, Tomasulo)\n7. Cache hierarchies and memory wall \u2014 ILP vs memory latency, multilevel caches\n8. Multicore / power wall \u2014 end of Dennard scaling, shift to parallelism\n9. GPUs and throughput computing \u2014 SIMT, GPGPU, CUDA\n10. Domain-specific",
+      "usage": {
+        "prompt_tokens": 50,
+        "total_tokens": 306,
+        "completion_tokens": 256,
+        "completion_tokens_details": {
+          "reasoning_tokens": 256
+        }
+      },
+      "run": 2
+    }
+  ]
+}

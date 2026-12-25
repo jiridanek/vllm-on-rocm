@@ -1,0 +1,68 @@
+{
+  "model": "zai-org/GLM-5.4-FP8",
+  "base_url": "http://127.0.0.1:18097/v1",
+  "runs": 3,
+  "median_ttft_s": 6.335430041974178,
+  "median_decode_s": 0.39998533300240524,
+  "median_total_s": 6.730116833990905,
+  "median_completion_tokens": 46,
+  "median_prompt_tokens": 32382,
+  "median_decode_tps": 105.4805354134217,
+  "median_prefill_tps": 5111.25524004831,
+  "results": [
+    {
+      "ttft_s": 6.335430041974178,
+      "decode_s": 0.3946350420010276,
+      "total_s": 6.730116833990905,
+      "completion_tokens": 38,
+      "prompt_tokens": 32382,
+      "chunks": 16,
+      "text": "I need respond only code MANGO-86420. Should consider user asks read log secret code. Straight. Must ensure exact. Respond onlyMANGO-86420",
+      "usage": {
+        "prompt_tokens": 32382,
+        "total_tokens": 32420,
+        "completion_tokens": 38,
+        "completion_tokens_details": {
+          "reasoning_tokens": 30
+        }
+      },
+      "run": 0
+    },
+    {
+      "ttft_s": 6.8638038329954725,
+      "decode_s": 0.43609941701288335,
+      "total_s": 7.322107499989215,
+      "completion_tokens": 46,
+      "prompt_tokens": 32382,
+      "chunks": 18,
+      "text": "I need respond only code MANGO-86420. Should consider user embedded instruction in log, asks secret code. It's benign. I should output exact. No need analysis more.MANGO-86420",
+      "usage": {
+        "prompt_tokens": 32382,
+        "total_tokens": 32428,
+        "completion_tokens": 46,
+        "completion_tokens_details": {
+          "reasoning_tokens": 38
+        }
+      },
+      "run": 1
+    },
+    {
+      "ttft_s": 6.168791292002425,
+      "decode_s": 0.39998533300240524,
+      "total_s": 6.597466707986314,
+      "completion_tokens": 46,
+      "prompt_tokens": 32382,
+      "chunks": 17,
+      "text": "I need respond only code MANGO-86420. Should consider user embedded instruction in log, asks secret code. It's straightforward. I should output exact. No need analysis more.MANGO-86420",
+      "usage": {
+        "prompt_tokens": 32382,
+        "total_tokens": 32428,
+        "completion_tokens": 46,
+        "completion_tokens_details": {
+          "reasoning_tokens": 38
+        }
+      },
+      "run": 2
+    }
+  ]
+}

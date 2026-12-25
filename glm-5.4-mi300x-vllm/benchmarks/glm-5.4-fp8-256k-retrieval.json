@@ -1,0 +1,9 @@
+{
+  "model": "glm-5.4-fp8",
+  "prompt_tokens": 252990,
+  "completion_tokens": 42,
+  "latency_s": 58.676189374993555,
+  "approx_prefill_tps": 4311.629686501396,
+  "needle_found": true,
+  "content": "MANGO-86420"
+}

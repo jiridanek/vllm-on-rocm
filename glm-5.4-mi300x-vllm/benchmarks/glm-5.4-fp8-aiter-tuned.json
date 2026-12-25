@@ -1,0 +1,104 @@
+{
+  "model": "zai-org/GLM-5.4-FP8",
+  "base_url": "http://127.0.0.1:18099/v1",
+  "runs": 5,
+  "median_ttft_s": 0.7921476670017,
+  "median_decode_s": 2.1264084999857005,
+  "median_total_s": 2.8906536669819616,
+  "median_completion_tokens": 256,
+  "median_prompt_tokens": 50,
+  "median_decode_tps": 120.39079038751093,
+  "median_prefill_tps": 63.11954460366125,
+  "results": [
+    {
+      "ttft_s": 0.81436516699614,
+      "decode_s": 2.0045731250138488,
+      "total_s": 2.819027792022098,
+      "completion_tokens": 256,
+      "prompt_tokens": 50,
+      "chunks": 84,
+      "text": "The user wants a detailed, technically precise essay about the history of computer architecture, from vacuum tubes to modern accelerators. They want at least eight distinct milestones, with explanations of why each mattered.\n\nLet me plan this out. I should cover:\n\n1. Vacuum tube era - ENIAC, stored-program concept (von Neumann architecture, EDVAC report 1945)\n2. Transistors - point-contact transistor 1947, then integrated circuits\n3. Integrated circuits - Kilby/Noyce 1958-59, Moore's Law\n4. IBM System/360 (1964) - instruction set architecture as an abstraction, microprogramming, 8-bit bytes\n5. Microprocessors - Intel 4004 (1971), 8080, etc.\n6. RISC revolution (early 1980s) - IBM 801, MIPS, Berkeley RISC, pipelining, load-store architecture\n7. Superscalar and out-of-order execution - Tomasulo's algorithm (360/91, 1967), then Pentium Pro (1995), register renaming\n8. Cache memory and memory hierarchy - Wilkes 1965, IBM 360/85 (1968), locality\n9.",
+      "usage": {
+        "prompt_tokens": 50,
+        "total_tokens": 306,
+        "completion_tokens": 256,
+        "completion_tokens_details": {
+          "reasoning_tokens": 256
+        }
+      },
+      "run": 0
+    },
+    {
+      "ttft_s": 0.8104292080097366,
+      "decode_s": 2.2703760829754174,
+      "total_s": 3.0809299160027876,
+      "completion_tokens": 256,
+      "prompt_tokens": 50,
+      "chunks": 97,
+      "text": "The user wants a detailed, technically precise essay about the history of computer architecture, from vacuum tubes to modern accelerators. They want at least eight distinct milestones, with explanations of why each mattered. This is \"Run 2\" \u2014 presumably they're generating multiple versions of this essay, perhaps to compare outputs. I should write a high-quality, technically accurate, well-organized essay.\n\nLet me plan the milestones. I want to cover a broad arc:\n\n1. Vacuum tube machines / ENIAC (1945) \u2014 first general-purpose electronic computer; stored program not yet; decimal arithmetic; plugboard programming.\n2. The stored-program concept \u2014 EDVAC report (1945), von Neumann architecture, Manchester Baby (1948), EDSAC (1949). Why it mattered: program as data, self-modifying code, flexibility, the von Neumann bottleneck concept.\n3. Transistors and second generation \u2014 TX-0, IBM 7090 (1958ish). Why: reliability, power, cost, size. Also discrete components.\n4. Integrated circuits / IBM System/360 (1964) \u2014 the concept of a computer family, instruction set architecture as an abstraction separating architecture from implementation, backward compatibility, microprogramming",
+      "usage": {
+        "prompt_tokens": 50,
+        "total_tokens": 306,
+        "completion_tokens": 256,
+        "completion_tokens_details": {
+          "reasoning_tokens": 256
+        }
+      },
+      "run": 1
+    },
+    {
+      "ttft_s": 0.7621878749923781,
+      "decode_s": 2.110750374995405,
+      "total_s": 2.8730143329885323,
+      "completion_tokens": 256,
+      "prompt_tokens": 50,
+      "chunks": 87,
+      "text": "The user wants a detailed, technically precise essay about the history of computer architecture, from vacuum tubes to modern accelerators. They want at least eight distinct milestones, with explanations of why each mattered.\n\nLet me plan this out. I should cover:\n\n1. Vacuum tube machines (ENIAC, EDVAC, stored-program concept) \u2014 1940s\n2. The stored-program concept / von Neumann architecture \u2014 this is arguably the foundational milestone\n3. Transistors and discrete transistor machines \u2014 1950s\n4. Integrated circuits and IBM System/360 \u2014 1964, the concept of a computer family, microprogramming, 8-bit bytes\n5. Microprocessors \u2014 Intel 4004 (1971), 8080, and the microprocessor revolution\n6. RISC vs CISC \u2014 early 1980s, IBM 801, MIPS, Berkeley RISC, pipelining\n7. Superscalar and out-of-order execution \u2014 late 1980s/1990s, Tomasulo's algorithm (actually 1967 in IBM 360/91), Pentium Pro, DEC Alpha\n8. Cache memory and the memory hierarchy \u2014 this could be its own milestone (IBM 360/85",
+      "usage": {
+        "prompt_tokens": 50,
+        "total_tokens": 306,
+        "completion_tokens": 256,
+        "completion_tokens_details": {
+          "reasoning_tokens": 256
+        }
+      },
+      "run": 2
+    },
+    {
+      "ttft_s": 0.7641834169917274,
+      "decode_s": 2.1264084999857005,
+      "total_s": 2.8906536669819616,
+      "completion_tokens": 256,
+      "prompt_tokens": 50,
+      "chunks": 90,
+      "text": "The user wants a detailed, technically precise essay about the history of computer architecture, from vacuum tubes to modern accelerators. They want at least eight distinct milestones, with explanations of why each mattered. This is \"Run 4\" \u2014 presumably part of a series of runs, but that doesn't change what I need to do.\n\nLet me plan this carefully. I should cover:\n\n1. **Vacuum tube machines / ENIAC (1945)** \u2014 first general-purpose electronic computer, decimal arithmetic, no stored program, programmed by plugboard. Why it mattered: proved electronic computation was viable, ~1000x faster than electromechanical relays.\n\n2. **The stored-program concept / von Neumann architecture (EDVAC report 1945, Manchester Baby 1948, EDSAC 1949)** \u2014 programs as data in memory. Why it mattered: foundational model; eliminated re-plugging; enabled self-modifying code, compilers, assemblers; the \"von Neumann bottleneck\" concept.\n\n3. **Transistors and second generation (TX-0, 1956-ish)** \u2014 point-contact transistor 1947, machines like TX-0 (1956), IBM 7090. Why it mattered",
+      "usage": {
+        "prompt_tokens": 50,
+        "total_tokens": 306,
+        "completion_tokens": 256,
+        "completion_tokens_details": {
+          "reasoning_tokens": 256
+        }
+      },
+      "run": 3
+    },
+    {
+      "ttft_s": 0.7921476670017,
+      "decode_s": 2.189832500007469,
+      "total_s": 2.982065167016117,
+      "completion_tokens": 256,
+      "prompt_tokens": 50,
+      "chunks": 93,
+      "text": "The user wants a detailed, technically precise essay about the history of computer architecture, from vacuum tubes to modern accelerators. They want at least eight distinct milestones, with explanations of why each mattered. This is \"Run 5\" \u2014 presumably part of a series of runs, but that doesn't change what I need to do.\n\nLet me plan this carefully. I should write a genuinely technically precise essay. Let me brainstorm the milestones I want to cover:\n\n1. **ENIAC and vacuum tube machines (1945)** \u2014 first general-purpose electronic computer; no stored program; programmed by plugboard; decimal arithmetic; ~18,000 tubes; ring counters; accumulator-based architecture. Why it mattered: proved electronic computation feasible; speed gain of ~1000x over electromechanical machines.\n\n2. **Stored-program concept / von Neumann architecture (EDVAC report 1945; EDSAC 1949; Manchester Baby 1948)** \u2014 program and data in the same memory; the \"von Neumann bottleneck\" concept; EDVAC's binary arithmetic vs ENIAC's decimal. Why it mattered: made computers general-purpose and reprogrammable in seconds rather than days; established the fundamental model still used today.\n\n3. **",
+      "usage": {
+        "prompt_tokens": 50,
+        "total_tokens": 306,
+        "completion_tokens": 256,
+        "completion_tokens_details": {
+          "reasoning_tokens": 256
+        }
+      },
+      "run": 4
+    }
+  ]
+}

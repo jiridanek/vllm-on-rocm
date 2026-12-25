@@ -1,0 +1,104 @@
+{
+  "model": "glm-5.4-fp8",
+  "base_url": "http://127.0.0.1:18092/v1",
+  "runs": 5,
+  "median_ttft_s": 0.8506067919952329,
+  "median_decode_s": 2.054773290990852,
+  "median_total_s": 2.9865424589952454,
+  "median_completion_tokens": 256,
+  "median_prompt_tokens": 50,
+  "median_decode_tps": 124.58795387424556,
+  "median_prefill_tps": 58.78156684208585,
+  "results": [
+    {
+      "ttft_s": 0.8506067919952329,
+      "decode_s": 2.038874707999639,
+      "total_s": 2.8895621669944376,
+      "completion_tokens": 256,
+      "prompt_tokens": 50,
+      "chunks": 87,
+      "text": "The user wants a detailed, technically precise essay about the history of computer architecture, from vacuum tubes to modern accelerators. They want at least eight distinct milestones, with explanations of why each mattered.\n\nLet me plan this out. I should cover:\n\n1. Vacuum tube era \u2014 ENIAC, EDVAC, stored-program concept (von Neumann architecture)\n2. Transistors \u2014 point-contact transistor (1947), second-generation machines like TX-0, IBM 7090\n3. Integrated circuits \u2014 third generation, IBM System/360 (1964) \u2014 hugely important for the concept of a computer family with backward compatibility, microprogramming (Wilkes)\n4. Microprocessors \u2014 Intel 4004 (1971), 8080, and the microprocessor revolution\n5. RISC vs CISC \u2014 IBM 801, MIPS, SPARC, ARM (1980s), the \"RISC revolution,\" pipelining\n6. Superscalar and out-of-order execution \u2014 Tomasulo's algorithm (IBM 360/91, 1967), but the 1990s resurgence: Pentium Pro, DEC Alpha, branch prediction, speculative execution\n7. Cache memory and memory hierarchy \u2014 this could be folded in,",
+      "usage": {
+        "prompt_tokens": 50,
+        "total_tokens": 306,
+        "completion_tokens": 256,
+        "completion_tokens_details": {
+          "reasoning_tokens": 256
+        }
+      },
+      "run": 0
+    },
+    {
+      "ttft_s": 1.7593219580012374,
+      "decode_s": 2.1584847919875756,
+      "total_s": 3.917884666007012,
+      "completion_tokens": 256,
+      "prompt_tokens": 50,
+      "chunks": 91,
+      "text": "The user wants a detailed, technically precise essay about the history of computer architecture, from vacuum tubes to modern accelerators. They want at least eight distinct milestones, with explanations of why each mattered. This is \"Run 2\" \u2014 presumably they're comparing outputs, so I should aim for high quality, technical precision, and comprehensive coverage.\n\nLet me plan the milestones I'll cover:\n\n1. **ENIAC and vacuum tube machines (1945)** \u2014 first general-purpose electronic computer; no stored program; plugboard programming; decimal arithmetic; ~18,000 tubes; why it mattered: proved electronic computation viable, but exposed the von Neumann bottleneck of manual programming.\n\n2. **Stored-program concept / von Neumann architecture (EDSAC, 1949; EDVAC report 1945)** \u2014 programs as data in memory; why it mattered: foundation of all subsequent architecture; enabled compilers, self-modifying code, subroutines.\n\n3. **Transistors and second generation (TX-0, IBM 7090, 1950s)** \u2014 reliability, power, cost; magnetic core memory; why it mattered: made computers commercially viable, enabled batch processing, timesharing later.\n\n4. **IBM System/360",
+      "usage": {
+        "prompt_tokens": 50,
+        "total_tokens": 306,
+        "completion_tokens": 256,
+        "completion_tokens_details": {
+          "reasoning_tokens": 256
+        }
+      },
+      "run": 1
+    },
+    {
+      "ttft_s": 0.8142043340194505,
+      "decode_s": 2.421406957990257,
+      "total_s": 3.2356796250096522,
+      "completion_tokens": 256,
+      "prompt_tokens": 50,
+      "chunks": 101,
+      "text": "The user wants a detailed, technically precise essay about the history of computer architecture, from vacuum tubes to modern accelerators. They want at least eight distinct milestones, with explanations of why each mattered. This is \"Run 3\" \u2014 presumably part of a series of runs, but I should just write the essay well.\n\nLet me plan the milestones. I want to cover a coherent arc:\n\n1. Vacuum tube machines and stored-program concept \u2014 ENIAC (1945), EDVAC, von Neumann architecture (1945). Why it mattered: separated program from hardware, established the stored-program model that still dominates.\n\n2. Transistors and second generation \u2014 e.g., TX-0, IBM 7090 (1958). Why: reliability, power, cost, enabling mass production. Also could mention the IBM 704 with floating point and indexing hardware (1954) \u2014 hardware support for high-level languages (FORTRAN).\n\n3. Integrated circuits and third generation \u2014 IBM System/360 (1964). Why: the concept of a computer family with a unified instruction set architecture (ISA) decoupled from implementation; microprogramming (Wilkes); 8-bit bytes; backward compatibility as a business/architecture principle. This is a huge",
+      "usage": {
+        "prompt_tokens": 50,
+        "total_tokens": 306,
+        "completion_tokens": 256,
+        "completion_tokens_details": {
+          "reasoning_tokens": 256
+        }
+      },
+      "run": 2
+    },
+    {
+      "ttft_s": 0.9316915840026923,
+      "decode_s": 2.054773290990852,
+      "total_s": 2.9865424589952454,
+      "completion_tokens": 256,
+      "prompt_tokens": 50,
+      "chunks": 88,
+      "text": "The user wants a detailed, technically precise essay about the history of computer architecture, from vacuum tubes to modern accelerators. They want at least eight distinct milestones, with explanations of why each mattered. This is \"Run 4\" \u2014 presumably part of a series of runs, but that doesn't change much about what I should produce.\n\nLet me plan this carefully. I want to be technically precise, so I should get dates, names, and specifications right. Let me brainstorm the milestones:\n\n1. **ENIAC and vacuum tube machines (1945)** \u2014 first general-purpose electronic computer. ENIAC: ~17,468 vacuum tubes, 30 tons, 150 kW, ~5,000 additions/second. Programmed by plugboard wiring \u2014 no stored program. Why it mattered: proved electronic computation viable; but its programming model showed the need for stored-program concept.\n\n2. **Stored-program concept: EDVAC report / von Neumann architecture (1945), and machines like EDSAC (1949), Manchester Baby (1948)** \u2014 the \"First Draft of a Report on the EDVAC\" (1945) by von Neumann (with Eckert, Mauchly, Goldstine contributions \u2014",
+      "usage": {
+        "prompt_tokens": 50,
+        "total_tokens": 306,
+        "completion_tokens": 256,
+        "completion_tokens_details": {
+          "reasoning_tokens": 256
+        }
+      },
+      "run": 3
+    },
+    {
+      "ttft_s": 0.8187289169873111,
+      "decode_s": 1.984943082992686,
+      "total_s": 2.8037552919995505,
+      "completion_tokens": 256,
+      "prompt_tokens": 50,
+      "chunks": 85,
+      "text": "The user wants a detailed, technically precise essay about the history of computer architecture, from vacuum tubes to modern accelerators. They want at least eight distinct milestones, with explanations of why each mattered.\n\nLet me plan this out. I should cover:\n\n1. **Vacuum tube era / ENIAC (1945)** \u2014 first general-purpose electronic computer, decimal arithmetic, no stored program, plugboard programming, ~18,000 tubes, 5,000 additions/second\n2. **Stored-program concept / von Neumann architecture (EDVAC report 1945, EDSAC 1949, Manchester Baby 1948)** \u2014 the fundamental architectural shift: program and data in the same memory\n3. **Transistors (1947 invention, TX-0 1956, IBM 7090)** \u2014 reliability, power, size\n4. **IBM System/360 (1964)** \u2014 instruction set architecture as an abstraction, family concept, microprogramming (Wilkes), 8-bit bytes, backward compatibility\n5. **Integrated circuits / Moore's Law (1965)** \u2014 Apollo Guidance Computer, DEC PDP-8, etc.\n6. **Microprocessor (Intel 4004 1971,",
+      "usage": {
+        "prompt_tokens": 50,
+        "total_tokens": 306,
+        "completion_tokens": 256,
+        "completion_tokens_details": {
+          "reasoning_tokens": 256
+        }
+      },
+      "run": 4
+    }
+  ]
+}

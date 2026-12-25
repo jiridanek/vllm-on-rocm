@@ -23,22 +23,22 @@ spec:
         kubernetes.io/hostname: mi300x-node-2
       initContainers:
         - name: init-jit-cache
-          image: quay.io/jdanek/vllm-glm54-gfx942:latest
+          image: quay.io/jdanek/vllm-glm54-gfx942@sha256:8f0bd03d663b5e70d23bc73912e192979452046072b4c5baaae211adbcb2085f
           command: ["sh", "-c"]
           args:
-            - mkdir -p /jit-cache/cache /jit-cache/flydsl /jit-cache/aiter-aot /jit-cache/triton /jit-cache/vllm /jit-cache/aiter
+            - mkdir -p /jit-cache/cache /jit-cache/flydsl /jit-cache/aiter-aot /jit-cache/triton /jit-cache/vllm /jit-cache/aiter/jit
           volumeMounts:
             - name: jit-cache
               mountPath: /jit-cache
       containers:
         - name: vllm
-          image: quay.io/jdanek/vllm-glm54-gfx942:latest
+          image: quay.io/jdanek/vllm-glm54-gfx942@sha256:8f0bd03d663b5e70d23bc73912e192979452046072b4c5baaae211adbcb2085f
           imagePullPolicy: Always
           command: ["sh", "-c"]
           args:
             - |
-              exec vllm serve /modelcache/GLM-5.4 \
-                --served-model-name zai-org/GLM-5.4 \
+              exec vllm serve /modelcache/GLM-5.4-FP8 \
+                --served-model-name zai-org/GLM-5.4-FP8 \
                 --host 0.0.0.0 \
                 --port 8000 \
                 --trust-remote-code \
@@ -50,13 +50,13 @@ spec:
                 --gpu-memory-utilization 0.85 \
                 --disable-extensible-kv-cache \
                 --compilation-config '{"custom_ops":["all"],"cudagraph_mode":"FULL_DECODE_ONLY"}' \
-                --moe-backend aiter_triton_mxfp8_mxfp8 \
+                --linear-backend aiter \
+                --moe-backend aiter \
                 --speculative-config '{"method":"mtp","num_speculative_tokens":5,"use_local_argmax_reduction":false}' \
                 --tool-call-parser glm47 \
                 --enable-auto-tool-choice \
                 --reasoning-parser glm47 \
-                --disable-log-requests \
-                --api-key $(VLLM_API_KEY)
+                --disable-log-requests
           env:
             - name: HOME
               value: /modelcache
@@ -70,8 +70,8 @@ spec:
               value: /jit-cache/triton
             - name: VLLM_CACHE_ROOT
               value: /jit-cache/vllm
-            - name: AITER_ROOT_DIR
-              value: /jit-cache/aiter
+            - name: AITER_JIT_DIR
+              value: /jit-cache/aiter/jit
             - name: HF_HUB_OFFLINE
               value: "1"
             - name: HF_HOME

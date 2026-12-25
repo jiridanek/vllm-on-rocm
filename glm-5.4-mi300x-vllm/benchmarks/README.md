@@ -15,6 +15,15 @@ final SSE chunk. Results are medians of 3 runs after one warmup.
 | GLM-5.4 + rebuilt gfx942 C++ ops + MTP=3 | 104.55 | 0.686 | Fused RMSNorm/SiLU/top-k/merge, custom all-reduce |
 | GLM-5.4 + C++ ops + skinny GEMM + MTP=5 | 109.01 | 0.715 | Best measured so far |
 | GLM-5.4 + C++ ops + skinny GEMM + MTP=5, 4096 prefill budget | 105.16 | 0.736 | Same decode config; run-to-run MTP variance |
+| GLM-5.4-FP8 TP8 + AITER FP8 linear/MoE + MTP=5, 32K window | **134.94** | 0.847 | Best short-window result |
+| GLM-5.4-FP8 TP8 + AITER FP8 linear/MoE + MTP=5, 262K window | 120.63 | 0.812 | Final Deployment, 5-run median |
+| GLM-5.4-FP8 TP8 + AITER FP8 linear/MoE + MTP=5, 262K window, sustained 256-token decode at 252,998-token context | 119.41 | 54.31 | Long-context decode |
+| GLM-5.4-FP8 DP8+EP8 + AITER FP8 + MTP=5 | 63.70 | 0.833 | Slower for single-stream; not recommended |
+| GLM-5.4-FP8 TP8+EP8 + AITER FP8 + MTP=5 | 109.41 | 0.788 | Faster prefill, slower decode; not recommended |
+| GLM-5.4-FP8 TP8 + Inductor/PIECEWISE | 7.83 | 0.881 | Rejected: much slower decode |
+| GLM-5.4-FP8 TP8 + MTP=4 | 121.60 | 0.863 | MTP=5 remains better |
+| GLM-5.4-FP8 TP8 + MTP=6 | 115.69 | 0.704 | MTP=5 remains better |
+| GLM-5.4-FP8 TP8 + AITER tuned configs | 120.39 | 0.792 | No measurable change |
 
 The 4096-budget run had one 72.96 tok/s outlier among three runs; the other two
 were 111.08 and 105.16. Treat ~105-109 tok/s as the current operating range,
@@ -27,7 +36,8 @@ content.
 | --- | --- |
 | 2,547-token needle, 512 prefill budget | 16.53 s end-to-end (baseline) |
 | 32,688-token needle, 4096 prefill budget | 8.66 s end-to-end, correct retrieval |
-| 252,990-token needle, 4096 prefill budget | Passed in 67.13 s, correct retrieval |
+| 252,990-token needle, MXFP8 TP8, 4096 prefill budget | Passed in 67.13 s, correct retrieval |
+| 252,990-token needle, FP8 TP8, 4096 prefill budget | Passed in 59.14 s, correct retrieval |
 
 The 32K test exercises DSA top-2048 selection (below 2,048 tokens it reduces to
 full attention) and the LoopLM dual-pass KV state. The 256K test targets a
