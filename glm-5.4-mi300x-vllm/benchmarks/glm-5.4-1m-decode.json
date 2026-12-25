@@ -1,0 +1,68 @@
+{
+  "model": "zai-org/GLM-5.4-FP8",
+  "base_url": "http://127.0.0.1:8000/v1",
+  "runs": 3,
+  "median_ttft_s": 380.4407871137373,
+  "median_decode_s": 2.908717271871865,
+  "median_total_s": 383.3359591560438,
+  "median_completion_tokens": 256,
+  "median_prompt_tokens": 1021743,
+  "median_decode_tps": 88.01130397773406,
+  "median_prefill_tps": 2685.6820682965777,
+  "results": [
+    {
+      "ttft_s": 380.4271630500443,
+      "decode_s": 2.908717271871865,
+      "total_s": 383.3359591560438,
+      "completion_tokens": 256,
+      "prompt_tokens": 1021743,
+      "chunks": 90,
+      "text": "The user wants a detailed, technically precise essay about the history of computer architecture, from vacuum tubes to modern accelerators, covering at least eight distinct milestones and explaining why each mattered.\n\nThe audit log is just noise/padding \u2014 the actual request is the essay. I should write a comprehensive, technically accurate essay. Let me plan the milestones:\n\n1. Vacuum tubes / ENIAC / stored-program concept (von Neumann architecture, EDVAC) \u2014 why it mattered: general-purpose programmability, stored program.\n2. Transistors (1947, Bell Labs) and integrated circuits \u2014 reliability, scaling, cost.\n3. The microprocessor (Intel 4004, 1974 8080) \u2014 single-chip CPU, personal computing.\n4. Moore's Law and semiconductor scaling \u2014 economics of scaling.\n5. RISC revolution (IBM 801, MIPS, RISC) \u2014 pipelining, instruction set simplicity, enabling pipelining and later superscalar.\n6. Pipelining, superscalar, out-of-order execution (CDC 6600, Tomasulo, Pentium Pro) \u2014 ILP.\n7. Memory hierarchy / caches \u2014 the memory wall.\n8. Multicore / parallelism after power wall (",
+      "usage": {
+        "prompt_tokens": 1021743,
+        "total_tokens": 1021999,
+        "completion_tokens": 256,
+        "completion_tokens_details": {
+          "reasoning_tokens": 256
+        }
+      },
+      "run": 0
+    },
+    {
+      "ttft_s": 380.5072644678876,
+      "decode_s": 2.740692064166069,
+      "total_s": 383.2480235607363,
+      "completion_tokens": 256,
+      "prompt_tokens": 1021743,
+      "chunks": 84,
+      "text": "The user wants a detailed, technically precise essay about the history of computer architecture, covering at least eight distinct milestones from vacuum tubes to modern accelerators, explaining why each mattered. The audit log is just noise/padding \u2014 the actual task is the essay. I should write a comprehensive, technically accurate essay.\n\nLet me plan the milestones:\n\n1. Vacuum tubes and early machines (ENIAC, stored-program concept \u2014 EDVAC/von Neumann architecture)\n2. Transistors and integrated circuits\n3. The von Neumann architecture / stored program concept (could merge with 1 or separate)\n4. Microprocessors (Intel 4004, 8080)\n5. RISC vs CISC (IBM 801, MIPS, ARM)\n6. Pipelining and superscalar / ILP\n7. Memory hierarchy and caches\n8. VLIW, out-of-order execution\n9. Multicore / parallelism, power walls\n10. GPUs and accelerators (SIMD, GPGPU, CUDA)\n11. Specialized accelerators (TPUs, NPUs), domain-specific architectures\n12. Maybe quantum/neuromorphic as outlook\n\nI should be technically precise: mention specific machines, dates, technical details like ENI",
+      "usage": {
+        "prompt_tokens": 1021743,
+        "total_tokens": 1021999,
+        "completion_tokens": 256,
+        "completion_tokens_details": {
+          "reasoning_tokens": 256
+        }
+      },
+      "run": 1
+    },
+    {
+      "ttft_s": 380.4407871137373,
+      "decode_s": 3.0040291803888977,
+      "total_s": 383.444880661089,
+      "completion_tokens": 256,
+      "prompt_tokens": 1021743,
+      "chunks": 94,
+      "text": "The user wants a detailed, technically precise essay about the history of computer architecture, from vacuum tubes to modern accelerators, covering at least eight distinct milestones and explaining why each mattered.\n\nLet me first note the audit log: it's a synthetic pattern (event numbers increment by 7919 mod 104729 or similar), irrelevant to the task. The user just wants the essay. I should not get distracted by the log \u2014 it's filler/noise. I'll write the essay.\n\nLet me plan the essay structure. At least eight milestones. I'll aim for maybe 10-12 milestones with technical depth:\n\n1. Vacuum tubes and early machines (ENIAC, stored-program concept \u2014 EDVAC, von Neumann architecture). Why it mattered: stored program, conditional branching, serial execution.\n\n2. Transistors and integrated circuits (1958, planar process). Why: reliability, cost scaling, Moore's law.\n\n3. The IBM System/360 and the ISA abstraction (1964). Why: separation of architecture from implementation, microprogramming, compatibility.\n\n4. Microprocessors (Intel 4004, 8080, 8086). Why: single-chip CPU, personal computing.\n\n5. Pipelining and RISC",
+      "usage": {
+        "prompt_tokens": 1021743,
+        "total_tokens": 1021999,
+        "completion_tokens": 256,
+        "completion_tokens_details": {
+          "reasoning_tokens": 256
+        }
+      },
+      "run": 2
+    }
+  ]
+}

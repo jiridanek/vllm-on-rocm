@@ -31,7 +31,8 @@ FROM ${BASE_IMAGE}
 COPY --from=build /out/ /usr/local/lib/python3.14/dist-packages/vllm/
 COPY patches/*.py /opt/gfx942/
 RUN python3 -m py_compile /opt/gfx942/*.py && \
-    python3 /opt/gfx942/apply_gfx942_cpp_patches.py
+    python3 /opt/gfx942/apply_gfx942_cpp_patches.py && \
+    python3 /opt/gfx942/apply_fp8_fnuz_patches.py
 ENV VLLM_ROCM_USE_AITER=1 \
     VLLM_ROCM_USE_AITER_MOE=1 \
     VLLM_ROCM_USE_SKINNY_GEMM=1 \

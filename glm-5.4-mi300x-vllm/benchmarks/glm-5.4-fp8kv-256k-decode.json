@@ -1,0 +1,68 @@
+{
+  "model": "zai-org/GLM-5.4-FP8",
+  "base_url": "http://127.0.0.1:8000/v1",
+  "runs": 3,
+  "median_ttft_s": 49.400120742153376,
+  "median_decode_s": 2.167287847958505,
+  "median_total_s": 51.50169483013451,
+  "median_completion_tokens": 256,
+  "median_prompt_tokens": 252998,
+  "median_decode_tps": 118.11998126651305,
+  "median_prefill_tps": 5121.404486449271,
+  "results": [
+    {
+      "ttft_s": 49.33431524923071,
+      "decode_s": 2.167287847958505,
+      "total_s": 51.50169483013451,
+      "completion_tokens": 256,
+      "prompt_tokens": 252998,
+      "chunks": 82,
+      "text": "The user wants a detailed, technically precise essay about the history of computer architecture, from vacuum tubes to modern accelerators, covering at least eight distinct milestones and explaining why each mattered. The audit log is just noise/padding \u2014 the actual task is the essay. I should write a comprehensive, technically accurate essay.\n\nLet me plan the milestones:\n\n1. Vacuum tube machines / stored-program concept (ENIAC, EDVAC, von Neumann architecture, 1945-1952)\n2. Transistors and discrete logic (TX-0, IBM 7090, 1950s)\n3. Integrated circuits and IBM System/360 (1964) \u2014 instruction set architecture as a durable abstraction, microprogramming\n4. Microprocessors (Intel 4004, 8080, 1971-1974) \u2014 single-chip CPU\n5. RISC revolution (IBM 801, MIPS, SPARC, ARM, early 1980s) \u2014 pipelining, load-store architecture, compiler-friendly ISAs\n6. Superscalar and out-of-order execution (Pentium Pro 1995, Tomasulo's algorithm from 360/91, register renaming, speculation)\n7. Cache hierarchies",
+      "usage": {
+        "prompt_tokens": 252998,
+        "total_tokens": 253254,
+        "completion_tokens": 256,
+        "completion_tokens_details": {
+          "reasoning_tokens": 256
+        }
+      },
+      "run": 0
+    },
+    {
+      "ttft_s": 49.400120742153376,
+      "decode_s": 2.0935348849743605,
+      "total_s": 51.49372970405966,
+      "completion_tokens": 256,
+      "prompt_tokens": 252998,
+      "chunks": 80,
+      "text": "The user wants a detailed, technically precise essay about the history of computer architecture, from vacuum tubes to modern accelerators, covering at least eight distinct milestones and explaining why each mattered. The audit log is just filler/noise \u2014 the actual task is the essay. I should write a comprehensive, technically accurate essay.\n\nLet me plan the milestones:\n\n1. Vacuum tube machines / stored-program concept (ENIAC, EDVAC, von Neumann architecture, 1945-1952)\n2. Transistors and discrete logic (TX-0, IBM 7090, 1950s)\n3. Integrated circuits and IBM System/360 (1964) \u2014 instruction set architecture as a stable contract, microprogramming\n4. Moore's Law / semiconductor scaling (1965) and microprocessors (Intel 4004, 1971; 8080)\n5. Pipelining and RISC (IBM 801, MIPS, RISC I, early 1980s) \u2014 instruction-level parallelism, load-store architecture, delayed branches, register windows\n6. Cache memory and memory hierarchy (IBM 360/85, 1968; virtual memory \u2014 Atlas, 1962)\n7. Superscalar and out-of",
+      "usage": {
+        "prompt_tokens": 252998,
+        "total_tokens": 253254,
+        "completion_tokens": 256,
+        "completion_tokens_details": {
+          "reasoning_tokens": 256
+        }
+      },
+      "run": 1
+    },
+    {
+      "ttft_s": 49.42841522395611,
+      "decode_s": 2.4081020914018154,
+      "total_s": 51.83658819831908,
+      "completion_tokens": 256,
+      "prompt_tokens": 252998,
+      "chunks": 91,
+      "text": "The user wants a detailed, technically precise essay about the history of computer architecture, from vacuum tubes to modern accelerators, covering at least eight distinct milestones and explaining why each mattered. The audit log is just noise/padding \u2014 the actual task is the essay. I should write a comprehensive, technically accurate essay.\n\nLet me plan the milestones:\n\n1. Vacuum tube machines / stored-program concept \u2014 ENIAC (1945), EDVAC, von Neumann architecture (1945), EDSAC (1949), Manchester Baby (1948). Why it mattered: separation of memory from processing, program as data, serial instruction execution.\n\n2. Transistors and discrete logic \u2014 TRADIC (1954), IBM 7090, second generation. Why: reliability, power, cost, clock rates.\n\n3. Integrated circuits and the IBM System/360 (1964) \u2014 instruction set architecture as an abstraction, microprogramming (Wilkes 1951), family concept, 8-bit bytes, backward compatibility. Why: ISA decoupled from implementation; software investment protection.\n\n4. Moore's Law (1965) and semiconductor scaling \u2014 Intel 1103 DRAM (1970), Intel 4004 (1971),",
+      "usage": {
+        "prompt_tokens": 252998,
+        "total_tokens": 253254,
+        "completion_tokens": 256,
+        "completion_tokens_details": {
+          "reasoning_tokens": 256
+        }
+      },
+      "run": 2
+    }
+  ]
+}

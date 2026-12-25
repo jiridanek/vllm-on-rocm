@@ -18,6 +18,9 @@ final SSE chunk. Results are medians of 3 runs after one warmup.
 | GLM-5.4-FP8 TP8 + AITER FP8 linear/MoE + MTP=5, 32K window | **134.94** | 0.847 | Best short-window result |
 | GLM-5.4-FP8 TP8 + AITER FP8 linear/MoE + MTP=5, 262K window | 120.63 | 0.812 | Final Deployment, 5-run median |
 | GLM-5.4-FP8 TP8 + AITER FP8 linear/MoE + MTP=5, 262K window, sustained 256-token decode at 252,998-token context | 119.41 | 54.31 | Long-context decode |
+| GLM-5.4-FP8 TP8 + FP8 KV + MTP=5, 262K window, sustained 256-token decode at 252,998-token context | 118.12 | 49.40 | FNUZ FP8 KV patch |
+| GLM-5.4-FP8 TP8 + FP8 KV + MTP=5, 1M window, sustained 256-token decode at 1,021,743-token context | 88.01 | 380.44 | 3-run median |
+| GLM-5.4-FP8 TP8 + FP8 KV + MTP=3, 1M window, sustained 256-token decode at 1,021,743-token context | 86.75 | 380.36 | Single run |
 | GLM-5.4-FP8 DP8+EP8 + AITER FP8 + MTP=5 | 63.70 | 0.833 | Slower for single-stream; not recommended |
 | GLM-5.4-FP8 TP8+EP8 + AITER FP8 + MTP=5 | 109.41 | 0.788 | Faster prefill, slower decode; not recommended |
 | GLM-5.4-FP8 TP8 + Inductor/PIECEWISE | 7.83 | 0.881 | Rejected: much slower decode |
@@ -39,6 +42,8 @@ content.
 | 32,688-token needle, 4096 prefill budget | 8.66 s end-to-end, correct retrieval |
 | 252,990-token needle, MXFP8 TP8, 4096 prefill budget | Passed in 67.13 s, correct retrieval |
 | 252,990-token needle, FP8 TP8, 4096 prefill budget | Passed in 54.54 s at 10%, 54.54 s at 50%, and 54.63 s at 90% needle positions |
+| 252,990-token needle, FP8 KV, 8192 prefill budget | Passed in 50.92 s |
+| 1,021,735-token needle, FP8 KV, 8192 prefill budget | Passed in 380.69 s at 50%, 381.08 s at 10%, and 380.86 s at 90% needle positions |
 
 The 32K test exercises DSA top-2048 selection (below 2,048 tokens it reduces to
 full attention) and the LoopLM dual-pass KV state. The 256K test targets a
@@ -62,8 +67,9 @@ full attention) and the LoopLM dual-pass KV state. The 256K test targets a
 
 - GLM-5.3 and GLM-5.4 are different model sizes. This compares user-visible
   output token throughput, not per-forward efficiency.
-- GLM-5.3 uses FP8 KV cache; GLM-5.4 uses BF16 KV because the gfx942
-  `e4m3fnuz` FP8 KV path is not compatible with AITER Triton sparse MLA.
+- GLM-5.3 uses FP8 KV cache. GLM-5.4's validated 262K configuration uses
+  BF16 KV; the experimental FP8 KV configuration patches AITER Triton sparse
+  MLA to decode gfx942's native `e4m3fnuz` and enables the 1M window.
 - MTP speculative decoding is enabled on both. Completion tokens include
   accepted draft tokens, so tok/s reflects the user-visible stream.
 - Prompts are unique per run to avoid prefix-cache hits. GLM-5.3 has prefix

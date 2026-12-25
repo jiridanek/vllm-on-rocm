@@ -1,0 +1,32 @@
+{
+  "model": "zai-org/GLM-5.4-FP8",
+  "base_url": "http://127.0.0.1:8000/v1",
+  "runs": 1,
+  "median_ttft_s": 380.35879820911214,
+  "median_decode_s": 2.950858219061047,
+  "median_total_s": 383.30972797516733,
+  "median_completion_tokens": 256,
+  "median_prompt_tokens": 1021743,
+  "median_decode_tps": 86.75442227158523,
+  "median_prefill_tps": 2686.2609851823913,
+  "results": [
+    {
+      "ttft_s": 380.35879820911214,
+      "decode_s": 2.950858219061047,
+      "total_s": 383.30972797516733,
+      "completion_tokens": 256,
+      "prompt_tokens": 1021743,
+      "chunks": 105,
+      "text": "The user wants a detailed, technically precise essay about the history of computer architecture, from vacuum tubes to modern accelerators, covering at least eight distinct milestones and explaining why each mattered. The audit log is just noise/padding \u2014 the actual task is the essay. I should write a comprehensive, technically accurate essay.\n\nLet me plan the milestones:\n\n1. Vacuum tubes and early electronic computers (ENIAC, Colossus) \u2014 why mattered: electronic switching speed vs mechanical relays.\n2. Stored-program concept / von Neumann architecture (EDVAC, Manchester Baby, EDSAC) \u2014 code as data, universality.\n3. Transistors and integrated circuits \u2014 reliability, scaling, Moore's Law.\n4. The IBM System/360 and instruction set architecture as an abstraction \u2014 compatibility, microprogramming, 8-bit bytes.\n5. Microprocessors (Intel 4004, 8080) \u2014 single-chip CPU, personal computing.\n6. RISC and pipelining (IBM 801, MIPS, SPARC) \u2014 instruction-level regularity enabling pipelining, instruction-level parallelism.\n7. Memory hierarchy and caches \u2014 the memory wall, DRAM, cache hierarchies.\n8. Superscalar, out-of-order execution",
+      "usage": {
+        "prompt_tokens": 1021743,
+        "total_tokens": 1021999,
+        "completion_tokens": 256,
+        "completion_tokens_details": {
+          "reasoning_tokens": 256
+        }
+      },
+      "run": 0
+    }
+  ]
+}

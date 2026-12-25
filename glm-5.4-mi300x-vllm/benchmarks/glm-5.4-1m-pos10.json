@@ -1,0 +1,10 @@
+{
+  "model": "zai-org/GLM-5.4-FP8",
+  "prompt_tokens": 1021735,
+  "completion_tokens": 64,
+  "latency_s": 381.07625659694895,
+  "approx_prefill_tps": 2681.1825253144893,
+  "needle_found": true,
+  "needle_fraction": 0.1,
+  "content": null
+}

@@ -1,8 +1,9 @@
 # GLM-5.4 on 8x AMD Instinct MI300X (gfx942)
 
 Recipe for serving the full **zai-org/GLM-5.4-FP8** Block-128 FP8 checkpoint
-(705 GiB) with vLLM on one 8x MI300X node, with a 262,144-token context window
-and single-stream decode throughput above the GLM-5.3 deployment on the same
+(705 GiB) with vLLM on one 8x MI300X node, with a validated 262,144-token
+context window (1,048,576 with the experimental FP8 KV configuration) and
+single-stream decode throughput above the GLM-5.3 deployment on the same
 hardware.
 
 > **Status:** working engineering recipe, not an upstream-supported AMD/vLLM
@@ -22,6 +23,10 @@ hardware.
 | GLM-5.4-FP8 DP8+EP8 decode (not recommended) | 63.70 tok/s |
 | 32,688-token needle retrieval (FP8 TP8) | Passed in 8.19 s |
 | 252,990-token needle retrieval (FP8 TP8, 262,144 window) | Passed at 10%, 50%, and 90% needle positions (54.5-54.6 s) |
+| 252,990-token needle retrieval (FP8 KV, 262,144 window) | Passed in 50.9 s |
+| 1,021,735-token needle retrieval (FP8 KV, 1,048,576 window) | Passed in 380.7 s |
+| 252,998-token sustained decode (FP8 KV, 262K window) | 118.12 tok/s |
+| 1,021,743-token sustained decode (FP8 KV, 1M window) | 88.01 tok/s (MTP=5) |
 | Weight load | 282 shards, 726.7 GiB |
 | Weights + non-torch memory | ~97.6 GiB per GPU |
 | KV cache | ~725K BF16 tokens |
@@ -213,23 +218,52 @@ Without an API key, `/v1/models` returns `401`; with the key it returns
 - **Image-specific:** the derived image is based on the exact
   `vllm/vllm-openai-rocm:glm54` Python package. A different base image needs
   the patches revalidated.
-- **BF16 KV only:** FP8 KV cache hits the gfx942 `e4m3fnuz` vs OCP
-  `e4m3fn` mismatch in AITER's Triton sparse MLA classifier.
+- **BF16 KV is the validated 262K default:** the experimental FP8 KV path
+  (`apply_fp8_fnuz_patches.py`) decodes gfx942's native `e4m3fnuz` in AITER's
+  Triton sparse MLA kernel and keeps queries BF16. It enables the 1,048,576
+  token window in `manifests/02-deployment-1m-fp8.yaml`; treat it as
+  experimental until it has more long-run validation.
 - **Eager compilation disabled:** `TORCH_COMPILE_DISABLE=1` with
   `FULL_DECODE_ONLY` HIP graphs. Inductor/PIECEWISE compilation is not
   validated.
 - **MTP variance:** MTP=5 improves throughput but acceptance rate depends on
   output content. MTP=4 measured 121.6 tok/s versus 124.6 tok/s for MTP=5 in
   the same 262K configuration; sustained 256-token decode at 256K context is
-  ~120 tok/s.
+  ~120 tok/s. At 1M context MTP=5 measured 88.01 tok/s versus 86.75 tok/s for
+  MTP=3 (single run).
 - **TP8, not DP8+EP8:** FP8 DP8+EP8 works with the AITER FP8 backend but is
   slower for single-stream decode (63.7 tok/s) and prefill (21.6 s for 32K),
   so the recipe uses TP8.
 - **Prefill:** the 4096-token budget is enabled by the chunked `fused_q`
-  wrapper. A 252,990-token prompt takes about a minute end-to-end.
+  wrapper. A 252,990-token prompt takes about a minute end-to-end. The FP8 KV
+  1M configuration uses an 8192-token budget; a 1,021,735-token prompt takes
+  about 6.3 minutes end-to-end.
 - **No MTP correctness regression observed:** coding, tool-call, 32K, and
   256K tests pass, but speculative decoding is not validated for every
   sampling configuration.
+
+## 1M context (experimental FP8 KV)
+
+`manifests/02-deployment-1m-fp8.yaml` uses the FNUZ FP8 KV patch in
+`patches/apply_fp8_fnuz_patches.py`. It keeps queries BF16 and decodes the
+`e4m3fnuz` KV cache in AITER's Triton sparse MLA kernel. On 8x MI300X it
+allocates 1,522,996 KV tokens (1.45x concurrency at 1,048,576 tokens per
+request) with `TP=8`, `MTP=5`, an 8192-token prefill budget, and 0.90 GPU
+memory utilization.
+
+Measured with this configuration:
+
+- 1,021,735-token needle retrieval passes at 10%, 50%, and 90% positions in
+  380.7-381.1 s.
+- Sustained 256-token decode at 1,021,743-token context: **88.01 tok/s**
+  (3-run median, MTP=5).
+- The same FP8 KV image at 262K context: 50.9 s retrieval and 118.12 tok/s
+  sustained decode.
+
+The image is pinned to
+`quay.io/jdanek/vllm-glm54-gfx942@sha256:faf6be4f46f416427f172a3d30ee7a3edecf1c678d3b13871f96f824037d9d3d`.
+This path is newer than the BF16 KV 262K recipe; validate it for your workload
+before production use.
 
 ## Reduced-size fake checkpoints
 
