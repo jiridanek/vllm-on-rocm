@@ -22,7 +22,7 @@ spec:
         kubernetes.io/hostname: sndgpuasw-mi300x-2
       containers:
         - name: vllm
-          image: quay.io/jdanek/vllm-glm54-gfx942:fp8kv-1m
+          image: quay.io/jdanek/vllm-glm54-gfx942@sha256:faf6be4f46f416427f172a3d30ee7a3edecf1c678d3b13871f96f824037d9d3d
           command: ["sh", "-c"]
           args:
             - >-
