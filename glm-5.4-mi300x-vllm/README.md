@@ -213,6 +213,38 @@ Without an API key, `/v1/models` returns `401`; with the key it returns
 - **Startup probe:** the 2-hour startup budget covers weight loading, kernel
   compilation, and HIP graph capture.
 
+## Fast cold start
+
+Cold start has three independent layers; the recipe mitigates the first two.
+
+| Layer | Without mitigation | Mitigated | Mechanism |
+|---|---|---|---|
+| JIT/compile caches | 30-45 min cold JIT | ~1 min graph capture | `glm-5-4-jit-cache` PVC persists Triton/vLLM/AITER/FLYDSL caches across restarts |
+| Weight ingest | ~22 min | **141 s** | `--safetensors-load-strategy prefetch` |
+| Config-iteration restarts | full reload on every restart | future: seconds | `vllm preload` / `--load-format ipc_cache` GPU-IPC weight cache daemon (not validated on this stack) |
+
+**Why the default loader is slow on this cluster.** The checkpoint (142 shards, 704.96 GiB) sits on node-local LVM/XFS storage that streams at 6.3 GB/s, and warm same-dtype H2D copies run at 30+ GB/s per rank - yet the default loader averaged 9.4 s per 5.3 GB shard (~560 MB/s aggregate). The cost is lazy cold-page faulting inside the per-tensor DMA copies: all 8 TP ranks walk all 142 shards concurrently and the interleaved faults defeat kernel readahead (a single-process cold consume of one shard takes 1.82 s; warm, 0.33 s). vLLM only auto-enables prefetch on NFS/Lustre, and XFS is not recognized as network storage, so local volumes silently take the slow path.
+
+**The fix is one serve flag** (validated on the 1M FP8-KV deployment, image `faf6be4f`):
+
+    --safetensors-load-strategy prefetch
+
+Background threads stream every shard into the OS page cache sequentially before the ranks fault it; `--safetensors-prefetch-num-threads` and `--safetensors-prefetch-block-size` tune the reader. Measured on an honestly cold cache (`posix_fadvise(DONTNEED)` across all 142 shards before restart):
+
+- Baseline: 9.4 s/shard, ~22.3 min weight load, pod Ready at ~23 min.
+- Prefetch: 2.5 shards/s steady state, `Model loading took 141 s`, pod 1/1 Ready at 3m27s.
+- Correctness after the fast load: 32,667-token needle retrieved (MANGO-86420, 5.7 s), route 401 without key / 200 with key, per-rank weight memory unchanged (98.25 GiB).
+
+**OpenShift caveats.**
+
+- Prefetched pages are charged to the container memory cgroup. A `resources.limits.memory` below the checkpoint size makes the kernel evict pages mid-load and the win disappears; keep any limit at checkpoint size plus headroom (the 1M manifest sets no memory limit; the 256K manifests' 1 TiB limit fits the 705 GiB checkpoint).
+- The flag changes loading only; runtime behavior, KV pool, and serving are unaffected (verified above).
+- Knobs that do **not** help here: `enable_multithread_load` (parallelizes shard reads, which were never the bottleneck) and pinned staging copies (unnecessary once pages are warm).
+- Faster still, if ~2 min is too slow: `--load-format fastsafetensors` (installed in the image) or a pre-sharded checkpoint format (~2x PVC space); `vllm preload` / `ipc_cache` holds post-quantized weights in GPU memory for second-restart-in-seconds at the cost of a resident daemon set.
+- Before adding the flag to older manifests/images, verify the build supports it by importing `vllm.config.LoadConfig` and checking that `safetensors_load_strategy` is among its fields.
+
+Measurements: `benchmarks/glm-5.4-coldstart.json`.
+
 ## Known limitations
 
 - **Image-specific:** the derived image is based on the exact

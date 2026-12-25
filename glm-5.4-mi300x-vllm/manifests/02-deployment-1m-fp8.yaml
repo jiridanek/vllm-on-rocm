@@ -49,6 +49,7 @@ spec:
               --reasoning-parser glm47
               --disable-log-requests
               --api-key $(VLLM_API_KEY)
+              --safetensors-load-strategy prefetch
           ports:
             - name: http
               containerPort: 8000

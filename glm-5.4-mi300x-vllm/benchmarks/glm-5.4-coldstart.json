@@ -1,0 +1,41 @@
+{
+  "model": "zai-org/GLM-5.4-FP8",
+  "checkpoint": "142 safetensors shards, 704.96 GiB, XFS on lvms-vg1 node-local LVM",
+  "hardware": "8x MI300X, TP=8, single node",
+  "probes": {
+    "storage_direct_read_mbps": 6300,
+    "warm_same_dtype_h2d_mbps": 33000,
+    "cold_single_rank_consume_s_per_shard": 1.82,
+    "warm_single_rank_consume_s_per_shard": 0.33
+  },
+  "baseline_sequential": {
+    "pod": "glm-5-4-547ffc5c96-vfvr5 (2026-12-25)",
+    "shard_s": 9.4,
+    "weight_load_s": 1335,
+    "pod_ready_s": 1380,
+    "mechanism": "lazy cold-page faulting inside per-tensor DMA copies; 8 interleaved rank processes defeat kernel readahead"
+  },
+  "prefetch": {
+    "pod": "glm-5-4-7fcf976697-t97bp (2026-12-25)",
+    "flag": "--safetensors-load-strategy prefetch",
+    "steady_state_shards_per_s": 2.55,
+    "model_loading_took_s": 141,
+    "pod_ready_s": 207,
+    "cold_method": "posix_fadvise(POSIX_FADV_DONTNEED) over all 142 shards before restart"
+  },
+  "verification": {
+    "needle_32k": {
+      "prompt_tokens": 32667,
+      "needle_found": true,
+      "content": "MANGO-86420",
+      "latency_s": 5.69,
+      "approx_prefill_tps": 5746
+    },
+    "route": {
+      "health": 200,
+      "models_no_key": 401,
+      "models_with_key": 200
+    },
+    "per_rank_weight_gib": 98.25
+  }
+}
