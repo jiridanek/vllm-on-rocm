@@ -5,6 +5,8 @@ metadata:
   namespace: glm-5-4
   labels:
     app: glm-5-4
+  annotations:
+    haproxy.router.openshift.io/timeout: 30m
 spec:
   host: glm-5-4.apps.example.com
   to:

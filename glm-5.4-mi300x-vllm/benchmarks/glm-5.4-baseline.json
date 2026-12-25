@@ -1,0 +1,68 @@
+{
+  "model": "zai-org/GLM-5.4",
+  "base_url": "http://127.0.0.1:18081/v1",
+  "runs": 3,
+  "median_ttft_s": 0.7952924589917529,
+  "median_decode_s": 76.35697233301471,
+  "median_total_s": 77.20186404199922,
+  "median_completion_tokens": 256,
+  "median_prompt_tokens": 50,
+  "median_decode_tps": 3.3526735303687842,
+  "median_prefill_tps": 62.86995360598345,
+  "results": [
+    {
+      "ttft_s": 0.84485374999349,
+      "decode_s": 76.35697233301471,
+      "total_s": 77.20186404199922,
+      "completion_tokens": 256,
+      "prompt_tokens": 50,
+      "chunks": 241,
+      "text": "The user wants a detailed, technically precise essay about the history of computer architecture, from vacuum tubes to modern accelerators. They want at least eight distinct milestones, with explanations of why each mattered.\n\nLet me plan this out. I should cover:\n\n1. Vacuum tube era \u2014 ENIAC, stored-program concept (von Neumann architecture, EDVAC report 1945)\n2. Transistors \u2014 point-contact transistor 1947, then integrated circuits\n3. Integrated circuits \u2014 Kilby/Noyce 1958-59\n4. IBM System/360 (1964) \u2014 instruction set architecture as an abstraction, microprogramming, 8-bit bytes, backward compatibility\n5. Moore's Law (1965) \u2014 the economic/engineering driver\n6. Microprocessors \u2014 Intel 4004 (1971), 8080, etc.\n7. RISC revolution (early 1980s) \u2014 IBM 801, MIPS, Berkeley RISC, Stanford MIPS, pipelining, load-store architecture, delayed branches, register windows\n8. Cache memory and memory hierarchy \u2014 Wilkes 1965 conceptually, first caches in IBM System/360 Model 85 (1969)\n9. Superscalar and out-of",
+      "usage": {
+        "prompt_tokens": 50,
+        "total_tokens": 306,
+        "completion_tokens": 256,
+        "completion_tokens_details": {
+          "reasoning_tokens": 256
+        }
+      },
+      "run": 0
+    },
+    {
+      "ttft_s": 0.7952924589917529,
+      "decode_s": 76.07548662499175,
+      "total_s": 76.87082424998516,
+      "completion_tokens": 256,
+      "prompt_tokens": 50,
+      "chunks": 253,
+      "text": "The user wants a detailed, technically precise essay about the history of computer architecture, from vacuum tubes to modern accelerators. They want at least eight distinct milestones, with explanations of why each mattered. This is \"Run 2\" \u2014 presumably they're generating multiple versions of this essay, perhaps to compare outputs. I should write a high-quality, technically accurate, well-organized essay.\n\nLet me plan the milestones. I want to cover a coherent arc:\n\n1. Vacuum tube machines / stored-program concept \u2014 ENIAC (1945), EDVAC, von Neumann architecture (1945), Manchester Baby (1948), EDSAC. Why it mattered: stored program, separation of memory and processing, serial instruction execution.\n\n2. Transistors \u2014 point-contact transistor 1947 (Bardeen, Brattain, Shockley at Bell Labs), first transistorized computers: Manchester Transistor Computer (1953), TRADIC (1954), TX-0 (1956). Why: reliability, power, size, enabling mass production.\n\n3. Integrated circuits \u2014 Kilby/Noyce 1958-59, Apollo Guidance Computer, IBM System/360 (1964). The System/360 is a huge milestone: instruction set architecture",
+      "usage": {
+        "prompt_tokens": 50,
+        "total_tokens": 306,
+        "completion_tokens": 256,
+        "completion_tokens_details": {
+          "reasoning_tokens": 256
+        }
+      },
+      "run": 1
+    },
+    {
+      "ttft_s": 0.7473825839988422,
+      "decode_s": 76.7206143749936,
+      "total_s": 77.46803554199869,
+      "completion_tokens": 256,
+      "prompt_tokens": 50,
+      "chunks": 245,
+      "text": "The user wants a detailed, technically precise essay about the history of computer architecture, from vacuum tubes to modern accelerators. They want at least eight distinct milestones, with explanations of why each mattered.\n\nLet me plan this out. I should cover:\n\n1. Vacuum tube machines (ENIAC, EDVAC, von Neumann architecture) \u2014 stored-program concept\n2. Transistors and discrete transistor machines\n3. Integrated circuits and IBM System/360 \u2014 instruction set architecture as a stable interface\n4. Microprocessors (Intel 4004, 8080, etc.)\n5. Pipelining and RISC vs CISC debate (IBM 801, MIPS, SPARC, ARM)\n6. Superscalar and out-of-order execution (Tomasulo, Pentium Pro, ROB)\n7. Cache hierarchies and memory walls\n8. Multicore / power wall (end of Dennard scaling)\n9. GPUs and general-purpose GPU computing\n10. Domain-specific accelerators (TPUs, NPUs), tensor cores\n11. Maybe chiplets, 3D stacking\n\nI should be technically precise: mention specific machines, dates, people, technical concepts like Tomasulo's algorithm, register renaming, branch prediction, cache coherence",
+      "usage": {
+        "prompt_tokens": 50,
+        "total_tokens": 306,
+        "completion_tokens": 256,
+        "completion_tokens_details": {
+          "reasoning_tokens": 256
+        }
+      },
+      "run": 2
+    }
+  ]
+}

@@ -7,7 +7,7 @@ on AMD ROCm GPUs.
 
 | Recipe | Hardware | Status |
 | --- | --- | --- |
-| [GLM-5.4 on 8x MI300X](./glm-5.4-mi300x-vllm/) | AMD Instinct MI300X (gfx942) | Experimental; full 754B MXFP8 checkpoint, TP8, BF16 KV, 32K context, tool calling |
+| [GLM-5.4 on 8x MI300X](./glm-5.4-mi300x-vllm/) | AMD Instinct MI300X (gfx942) | Full 754B MXFP8 checkpoint, TP8, BF16 KV, 262K context, tool calling, ~105-109 tok/s decode |
 
 ## Important
 

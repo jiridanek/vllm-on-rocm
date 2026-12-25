@@ -10,6 +10,8 @@ implementations. It is idempotent and intended to run before "vllm serve".
 import os
 from pathlib import Path
 
+from gfx942_common import patch_fused_q_chunk
+
 ROOT = Path(
     os.environ.get(
         'VLLM_PATCH_ROOT', '/usr/local/lib/python3.14/dist-packages/vllm'
@@ -167,5 +169,7 @@ replace(
             return False
         return False''',
 )
+
+patch_fused_q_chunk(ROOT)
 
 print('gfx942 patches applied')

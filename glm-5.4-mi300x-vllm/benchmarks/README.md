@@ -1,0 +1,61 @@
+# GLM-5.4 MI300X benchmarks
+
+All numbers are single-request, streaming, greedy decode on one 8x MI300X
+node. The harness is `tests/bench_openai.py`; it sends a unique prompt per
+run, requests 256 output tokens, and reads `usage.completion_tokens` from the
+final SSE chunk. Results are medians of 3 runs after one warmup.
+
+## Decode throughput
+
+| Configuration | Decode tok/s | TTFT (s) | Notes |
+| --- | ---: | ---: | --- |
+| GLM-5.3 deployed baseline | 81.46 | 0.586 | TP8, FP8 KV, AITER MoE, MTP=5 |
+| GLM-5.4 baseline (native/AITER patches, eager, MTP off) | 3.35 | 0.795 | 512-token prefill budget |
+| GLM-5.4 + HIP graphs + MTP=3 | 90.86 | 0.691 | First config faster than GLM-5.3 |
+| GLM-5.4 + rebuilt gfx942 C++ ops + MTP=3 | 104.55 | 0.686 | Fused RMSNorm/SiLU/top-k/merge, custom all-reduce |
+| GLM-5.4 + C++ ops + skinny GEMM + MTP=5 | 109.01 | 0.715 | Best measured so far |
+| GLM-5.4 + C++ ops + skinny GEMM + MTP=5, 4096 prefill budget | 105.16 | 0.736 | Same decode config; run-to-run MTP variance |
+
+The 4096-budget run had one 72.96 tok/s outlier among three runs; the other two
+were 111.08 and 105.16. Treat ~105-109 tok/s as the current operating range,
+not a guaranteed per-request number. MTP acceptance rate varies with output
+content.
+
+## Long context
+
+| Check | Result |
+| --- | --- |
+| 2,547-token needle, 512 prefill budget | 16.53 s end-to-end (baseline) |
+| 32,688-token needle, 4096 prefill budget | 8.66 s end-to-end, correct retrieval |
+| 252,990-token needle, 4096 prefill budget | Passed in 67.13 s, correct retrieval |
+
+The 32K test exercises DSA top-2048 selection (below 2,048 tokens it reduces to
+full attention) and the LoopLM dual-pass KV state. The 256K test targets a
+262,144-token window.
+
+## Caveats
+
+- GLM-5.3 and GLM-5.4 are different model sizes. This compares user-visible
+  output token throughput, not per-forward efficiency.
+- GLM-5.3 uses FP8 KV cache; GLM-5.4 uses BF16 KV because the gfx942
+  `e4m3fnuz` FP8 KV path is not compatible with AITER Triton sparse MLA.
+- MTP speculative decoding is enabled on both. Completion tokens include
+  accepted draft tokens, so tok/s reflects the user-visible stream.
+- Prompts are unique per run to avoid prefix-cache hits. GLM-5.3 has prefix
+  caching enabled; GLM-5.4 does not.
+- Benchmarks run through `oc port-forward` to avoid Route/HAProxy timeouts.
+
+## Reproduce
+
+```bash
+# Start the optimized server, then:
+python3 tests/bench_openai.py \
+  --base-url http://127.0.0.1:8000/v1 \
+  --model glm-5.4 --runs 3 --warmup 1 --max-tokens 256 \
+  --output-json benchmarks/glm-5.4-latest.json
+
+python3 tests/test_real.py --base-url http://127.0.0.1:8000 --model glm-5.4
+python3 tests/test_long_context.py --base-url http://127.0.0.1:8000 --model glm-5.4
+python3 tests/test_long_context_256k.py --base-url http://127.0.0.1:8000 \
+  --model glm-5.4 --output-json benchmarks/glm-5.4-256k-retrieval.json
+```

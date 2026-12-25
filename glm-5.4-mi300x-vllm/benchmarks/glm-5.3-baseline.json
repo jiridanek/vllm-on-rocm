@@ -1,0 +1,68 @@
+{
+  "model": "zai-org/GLM-5.3",
+  "base_url": "http://127.0.0.1:18080/v1",
+  "runs": 3,
+  "median_ttft_s": 0.5856183340074494,
+  "median_decode_s": 3.1427387919975445,
+  "median_total_s": 3.7575505840068217,
+  "median_completion_tokens": 256,
+  "median_prompt_tokens": 50,
+  "median_decode_tps": 81.45761291134374,
+  "median_prefill_tps": 85.37984058293497,
+  "results": [
+    {
+      "ttft_s": 0.5856183340074494,
+      "decode_s": 3.1717879580101,
+      "total_s": 3.7575505840068217,
+      "completion_tokens": 256,
+      "prompt_tokens": 50,
+      "chunks": 89,
+      "text": "The user wants a detailed, technically precise essay about the history of computer architecture, from vacuum tubes to modern accelerators, covering at least eight distinct milestones and explaining why each mattered. This is a substantial technical writing task. Let me think about what the key milestones should be and how to make this technically precise.\n\nKey milestones I should cover:\n\n1. **ENIAC and vacuum tube machines (1940s)** \u2014 the first general-purpose electronic computer. Stored-program concept hadn't arrived yet; ENIAC was \"programmed\" by physically rewiring with plugboards. ~17,468 vacuum tubes, 150 kW power. Technically: decimal arithmetic via ring counters (10-position flip-flop rings), accumulators.\n\n2. **The stored-program concept / von Neumann architecture (1945-1948)** \u2014 EDVAC report, Manchester Baby (1948), EDSAC (1949). Why it mattered: programs stored in memory as data, enabling software as we know it. Also introduced the von Neumann bottleneck. The First Draft of a Report on the EDVAC (1945). Manchester Baby ran its first program June 21, 1948. EDSAC (Wilkes, Cambridge,",
+      "usage": {
+        "prompt_tokens": 50,
+        "total_tokens": 306,
+        "completion_tokens": 256,
+        "completion_tokens_details": {
+          "reasoning_tokens": 256
+        }
+      },
+      "run": 0
+    },
+    {
+      "ttft_s": 1.3407404579920694,
+      "decode_s": 3.1287496669974644,
+      "total_s": 4.469588540989207,
+      "completion_tokens": 256,
+      "prompt_tokens": 50,
+      "chunks": 86,
+      "text": "The user wants a detailed, technically precise essay about the history of computer architecture, from vacuum tubes to modern accelerators. They want at least eight distinct milestones, each explained in terms of why it mattered. The \"Run 2:\" prefix suggests this might be a second attempt or iteration \u2014 perhaps they want a different or improved version. I should just write an excellent essay.\n\nLet me think about what milestones to cover. The history of computer architecture is rich. Key candidates:\n\n1. **ENIAC / vacuum tube machines (1940s)** \u2014 first general-purpose electronic computer. ENIAC: ~17,468 vacuum tubes, decimal arithmetic via ring counters, programmed by plugging cables and setting switches. Why it mattered: demonstrated electronic speed (orders of magnitude faster than electromechanical relays), but exposed the \"programming problem\" \u2014 reprogramming took days.\n\n2. **The stored-program concept / von Neumann architecture (EDVAC report, 1945; Manchester Baby 1948; EDSAC 1949)** \u2014 instructions stored in the same memory as data. Why it mattered: enabled programs to be changed as fast as data, enabled self-modifying code, compilers, etc. This is arguably THE foundational architectural idea",
+      "usage": {
+        "prompt_tokens": 50,
+        "total_tokens": 306,
+        "completion_tokens": 256,
+        "completion_tokens_details": {
+          "reasoning_tokens": 256
+        }
+      },
+      "run": 1
+    },
+    {
+      "ttft_s": 0.5628380000125617,
+      "decode_s": 3.1427387919975445,
+      "total_s": 3.705698375008069,
+      "completion_tokens": 256,
+      "prompt_tokens": 50,
+      "chunks": 87,
+      "text": "The user is asking for a detailed, technically precise essay about the history of computer architecture, from vacuum tubes to modern accelerators. They want at least eight distinct milestones with explanations of why each mattered. The \"Run 3:\" prefix suggests this might be part of a series of requests, perhaps they're generating multiple versions or comparing outputs. Either way, my job is to write a high-quality essay.\n\nLet me think about what milestones to cover. The history of computer architecture is rich, and I should be technically precise. Let me brainstorm the major milestones:\n\n1. **Vacuum tube machines / ENIAC (1945)** - The first general-purpose electronic computer. ENIAC used ~17,468 vacuum tubes, consumed 150 kW, weighed 30 tons. It was programmed by rewiring plugboards \u2014 no stored program. Architecture: 20 accumulators, each 10 digits decimal, multiplier and divider/square-rooter units. Clock ~100 kHz. This matters because it proved electronic computation was feasible and fast (1000x faster than electromechanical relays), but its architecture was fixed-function and painful to reprogram.\n\n2. **The stored-program concept / von Neumann architecture (EDVAC report, 1945;",
+      "usage": {
+        "prompt_tokens": 50,
+        "total_tokens": 306,
+        "completion_tokens": 256,
+        "completion_tokens_details": {
+          "reasoning_tokens": 256
+        }
+      },
+      "run": 2
+    }
+  ]
+}
