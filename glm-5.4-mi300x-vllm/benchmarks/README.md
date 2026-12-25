@@ -24,6 +24,7 @@ final SSE chunk. Results are medians of 3 runs after one warmup.
 | GLM-5.4-FP8 TP8 + MTP=4 | 121.60 | 0.863 | MTP=5 remains better |
 | GLM-5.4-FP8 TP8 + MTP=6 | 115.69 | 0.704 | MTP=5 remains better |
 | GLM-5.4-FP8 TP8 + AITER tuned configs | 120.39 | 0.792 | No measurable change |
+| GLM-5.4-FP8 TP8, final pinned image | 123.30 | 0.736 | 3-run median; 5-run final2 config 122.09 |
 
 The 4096-budget run had one 72.96 tok/s outlier among three runs; the other two
 were 111.08 and 105.16. Treat ~105-109 tok/s as the current operating range,
@@ -37,11 +38,25 @@ content.
 | 2,547-token needle, 512 prefill budget | 16.53 s end-to-end (baseline) |
 | 32,688-token needle, 4096 prefill budget | 8.66 s end-to-end, correct retrieval |
 | 252,990-token needle, MXFP8 TP8, 4096 prefill budget | Passed in 67.13 s, correct retrieval |
-| 252,990-token needle, FP8 TP8, 4096 prefill budget | Passed in 59.14 s, correct retrieval |
+| 252,990-token needle, FP8 TP8, 4096 prefill budget | Passed in 54.54 s at 10%, 54.54 s at 50%, and 54.63 s at 90% needle positions |
 
 The 32K test exercises DSA top-2048 selection (below 2,048 tokens it reduces to
 full attention) and the LoopLM dual-pass KV state. The 256K test targets a
 262,144-token window.
+
+## Timing notes
+
+- `decode_tps` divides completion tokens by the time from the first to the
+  last content-bearing SSE chunk. The first chunk gets no elapsed time, which
+  slightly overstates throughput (well under 1% for 256-token outputs).
+- MTP chunks can contain multiple tokens, so chunk count is not token count;
+  the harness uses the final `usage.completion_tokens` value.
+- TTFT on a 50-token prompt is dominated by fixed overhead. The
+  `median_prefill_tps` values for short prompts are not meaningful prefill
+  measurements; use the long-context TTFT values instead.
+- Sustained long-context decode uses an essay prompt with 252,998 context
+  tokens and 256 output tokens, so it exercises sparse attention during both
+  prefill and decode.
 
 ## Caveats
 

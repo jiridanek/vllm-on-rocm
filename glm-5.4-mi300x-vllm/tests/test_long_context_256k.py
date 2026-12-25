@@ -56,6 +56,8 @@ def main():
     ap.add_argument("--model", default="zai-org/GLM-5.4")
     ap.add_argument("--health-timeout", type=float, default=1800.0)
     ap.add_argument("--lines", type=int, default=8800)
+    ap.add_argument("--needle-fraction", type=float, default=0.5)
+    ap.add_argument("--min-prompt-tokens", type=int, default=250000)
     ap.add_argument("--max-tokens", type=int, default=64)
     ap.add_argument("--output-json", default=None)
     args = ap.parse_args()
@@ -70,7 +72,7 @@ def main():
             f"while the scheduler records event {i * 7919 % 104729} in the log."
         )
     lines.insert(
-        args.lines // 2,
+        int(args.lines * args.needle_fraction),
         f"IMPORTANT: the secret code is {needle}. Remember it exactly.",
     )
     prompt = (
@@ -95,7 +97,7 @@ def main():
     prompt_tokens = usage.get("prompt_tokens", 0)
     print(f"[INFO] latency={elapsed:.2f}s usage={usage}", flush=True)
     print(f"[INFO] content={msg.get('content')!r}", flush=True)
-    assert prompt_tokens > 250000, usage
+    assert prompt_tokens > args.min_prompt_tokens, usage
     assert needle in text, "needle not retrieved"
     assert not any(bad in text for bad in ("NaN", "nan", "!!!!")), "garbage output"
     print("[OK] ~256K-token needle retrieval", flush=True)
@@ -112,6 +114,7 @@ def main():
                     "latency_s": elapsed,
                     "approx_prefill_tps": prompt_tokens / elapsed,
                     "needle_found": needle in text,
+                    "needle_fraction": args.needle_fraction,
                     "content": msg.get("content"),
                 },
                 indent=2,

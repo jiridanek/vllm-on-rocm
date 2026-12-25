@@ -21,7 +21,7 @@ hardware.
 | GLM-5.4-FP8 TP8 decode, 262K window, sustained 256-token output | **119.41 tok/s** |
 | GLM-5.4-FP8 DP8+EP8 decode (not recommended) | 63.70 tok/s |
 | 32,688-token needle retrieval (FP8 TP8) | Passed in 8.19 s |
-| 252,990-token needle retrieval (FP8 TP8, 262,144 window) | Passed in 54.54 s |
+| 252,990-token needle retrieval (FP8 TP8, 262,144 window) | Passed at 10%, 50%, and 90% needle positions (54.5-54.6 s) |
 | Weight load | 282 shards, 726.7 GiB |
 | Weights + non-torch memory | ~97.6 GiB per GPU |
 | KV cache | ~725K BF16 tokens |
@@ -95,7 +95,7 @@ Before applying, replace these example values:
 | `glm-5-4` namespace | All manifests |
 | `mi300x-node-2` node selector | `01-download-job.yaml`, `02-deployment.yaml` |
 | `lvms-vg1` storage class | `00-pvc.yaml`, `00-jit-cache-pvc.yaml` |
-| `quay.io/jdanek/vllm-glm54-gfx942@sha256:8f0bd03d...` image | `02-deployment.yaml` (pinned digest), `docker/build.sh` |
+| `quay.io/jdanek/vllm-glm54-gfx942@sha256:8bf5dc75...` image | `02-deployment.yaml` (pinned digest), `docker/build.sh` |
 | `glm-5-4.apps.example.com` route host | `04-route.yaml` (or remove `host` for auto-assignment) |
 
 ## 1. Build the derived image

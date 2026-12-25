@@ -23,7 +23,7 @@ spec:
         kubernetes.io/hostname: mi300x-node-2
       initContainers:
         - name: init-jit-cache
-          image: quay.io/jdanek/vllm-glm54-gfx942@sha256:8f0bd03d663b5e70d23bc73912e192979452046072b4c5baaae211adbcb2085f
+          image: quay.io/jdanek/vllm-glm54-gfx942@sha256:8bf5dc7519a8259cacf0b9988ea8e8391080b1867aa9abf33a19b77138149f7a
           command: ["sh", "-c"]
           args:
             - mkdir -p /jit-cache/cache /jit-cache/flydsl /jit-cache/aiter-aot /jit-cache/triton /jit-cache/vllm /jit-cache/aiter/jit
@@ -32,7 +32,7 @@ spec:
               mountPath: /jit-cache
       containers:
         - name: vllm
-          image: quay.io/jdanek/vllm-glm54-gfx942@sha256:8f0bd03d663b5e70d23bc73912e192979452046072b4c5baaae211adbcb2085f
+          image: quay.io/jdanek/vllm-glm54-gfx942@sha256:8bf5dc7519a8259cacf0b9988ea8e8391080b1867aa9abf33a19b77138149f7a
           imagePullPolicy: Always
           command: ["sh", "-c"]
           args:

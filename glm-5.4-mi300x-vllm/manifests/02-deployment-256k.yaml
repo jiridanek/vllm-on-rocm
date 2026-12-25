@@ -1,0 +1,152 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: glm-5-4
+  namespace: glm-5-4
+  labels:
+    app: glm-5-4
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: glm-5-4
+  template:
+    metadata:
+      labels:
+        app: glm-5-4
+    spec:
+      priorityClassName: gpu-high-priority
+      terminationGracePeriodSeconds: 120
+      nodeSelector:
+        kubernetes.io/hostname: mi300x-node-2
+      initContainers:
+        - name: init-jit-cache
+          image: quay.io/jdanek/vllm-glm54-gfx942@sha256:8bf5dc7519a8259cacf0b9988ea8e8391080b1867aa9abf33a19b77138149f7a
+          command: ["sh", "-c"]
+          args:
+            - mkdir -p /jit-cache/cache /jit-cache/flydsl /jit-cache/aiter-aot /jit-cache/triton /jit-cache/vllm /jit-cache/aiter/jit
+          volumeMounts:
+            - name: jit-cache
+              mountPath: /jit-cache
+      containers:
+        - name: vllm
+          image: quay.io/jdanek/vllm-glm54-gfx942@sha256:8bf5dc7519a8259cacf0b9988ea8e8391080b1867aa9abf33a19b77138149f7a
+          imagePullPolicy: Always
+          command: ["sh", "-c"]
+          args:
+            - |
+              exec vllm serve /modelcache/GLM-5.4-FP8 \
+                --served-model-name zai-org/GLM-5.4-FP8 \
+                --host 0.0.0.0 \
+                --port 8000 \
+                --trust-remote-code \
+                --language-model-only \
+                --tensor-parallel-size 8 \
+                --max-model-len 262144 \
+                --max-num-seqs 8 \
+                --max-num-batched-tokens 4096 \
+                --gpu-memory-utilization 0.85 \
+                --disable-extensible-kv-cache \
+                --compilation-config '{"custom_ops":["all"],"cudagraph_mode":"FULL_DECODE_ONLY"}' \
+                --linear-backend aiter \
+                --moe-backend aiter \
+                --speculative-config '{"method":"mtp","num_speculative_tokens":5,"use_local_argmax_reduction":false}' \
+                --tool-call-parser glm47 \
+                --enable-auto-tool-choice \
+                --reasoning-parser glm47 \
+                --disable-log-requests
+          env:
+            - name: HOME
+              value: /modelcache
+            - name: XDG_CACHE_HOME
+              value: /jit-cache/cache
+            - name: FLYDSL_RUNTIME_CACHE_DIR
+              value: /jit-cache/flydsl
+            - name: AITER_FLYDSL_AOT_CACHE_DIR
+              value: /jit-cache/aiter-aot
+            - name: TRITON_CACHE_DIR
+              value: /jit-cache/triton
+            - name: VLLM_CACHE_ROOT
+              value: /jit-cache/vllm
+            - name: AITER_JIT_DIR
+              value: /jit-cache/aiter/jit
+            - name: HF_HUB_OFFLINE
+              value: "1"
+            - name: HF_HOME
+              value: /modelcache/hf
+            - name: VLLM_USE_RUST_FRONTEND
+              value: "0"
+            - name: VLLM_ROCM_USE_AITER
+              value: "1"
+            - name: VLLM_ROCM_USE_AITER_MOE
+              value: "1"
+            - name: VLLM_ROCM_USE_AITER_TRITON_SPARSE_MLA
+              value: "1"
+            - name: VLLM_ROCM_USE_SKINNY_GEMM
+              value: "1"
+            - name: AITER_ROCM_ARCH
+              value: gfx942
+            - name: TORCH_COMPILE_DISABLE
+              value: "1"
+            - name: AITER_BYPASS_TUNE_CONFIG
+              value: "1"
+            - name: VLLM_ENGINE_READY_TIMEOUT_S
+              value: "3600"
+            - name: VLLM_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: glm-5-4-api-key
+                  key: api-key
+          resources:
+            requests:
+              amd.com/gpu: "8"
+              cpu: "32"
+              memory: 256Gi
+            limits:
+              amd.com/gpu: "8"
+              cpu: "128"
+              memory: 1Ti
+          ports:
+            - name: http
+              containerPort: 8000
+          startupProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 240
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 6
+          volumeMounts:
+            - name: modelcache
+              mountPath: /modelcache
+            - name: jit-cache
+              mountPath: /jit-cache
+            - name: dshm
+              mountPath: /dev/shm
+      volumes:
+        - name: modelcache
+          persistentVolumeClaim:
+            claimName: glm-5-4-cache
+        - name: jit-cache
+          persistentVolumeClaim:
+            claimName: glm-5-4-jit-cache
+        - name: dshm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 64Gi
