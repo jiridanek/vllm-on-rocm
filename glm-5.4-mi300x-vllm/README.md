@@ -232,12 +232,12 @@ Cold start has three independent layers; the recipe mitigates the first two.
 Background threads stream every shard into the OS page cache sequentially before the ranks fault it; `--safetensors-prefetch-num-threads` and `--safetensors-prefetch-block-size` tune the reader. Measured on an honestly cold cache (`posix_fadvise(DONTNEED)` across all 142 shards before restart):
 
 - Baseline: 9.4 s/shard, ~22.3 min weight load, pod Ready at ~23 min.
-- Prefetch: 2.5 shards/s steady state, `Model loading took 141 s`, pod 1/1 Ready at 3m27s.
+- Prefetch: `Model loading took 141 s` - about 1 shard/s sustained (~5.4 GB/s, near the 6.3 GB/s storage ceiling), bursting to 2.5 shards/s where the loader overtakes the prefetch frontier; pod 1/1 Ready at 3m27s.
 - Correctness after the fast load: 32,667-token needle retrieved (MANGO-86420, 5.7 s), route 401 without key / 200 with key, per-rank weight memory unchanged (98.25 GiB).
 
 **OpenShift caveats.**
 
-- Prefetched pages are charged to the container memory cgroup. A `resources.limits.memory` below the checkpoint size makes the kernel evict pages mid-load and the win disappears; keep any limit at checkpoint size plus headroom (the 1M manifest sets no memory limit; the 256K manifests' 1 TiB limit fits the 705 GiB checkpoint).
+- Prefetched pages are charged to the container memory cgroup, but clean page cache is reclaimed rather than OOM-killing the container. The real risk of a tight `resources.limits.memory` is reclaim thrashing: pages get evicted before lagging ranks read them, collapsing the speedup toward the sequential rate. Keep the limit at checkpoint size plus working-set headroom for the full win (the 1M manifest sets no memory limit; the 256K manifests' 1 TiB limit keeps the whole 705 GiB checkpoint warm inside the cgroup).
 - The flag changes loading only; runtime behavior, KV pool, and serving are unaffected (verified above).
 - Knobs that do **not** help here: `enable_multithread_load` (parallelizes shard reads, which were never the bottleneck) and pinned staging copies (unnecessary once pages are warm).
 - Faster still, if ~2 min is too slow: `--load-format fastsafetensors` (installed in the image) or a pre-sharded checkpoint format (~2x PVC space); `vllm preload` / `ipc_cache` holds post-quantized weights in GPU memory for second-restart-in-seconds at the cost of a resident daemon set.

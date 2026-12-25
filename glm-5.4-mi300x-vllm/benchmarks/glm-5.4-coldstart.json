@@ -18,7 +18,9 @@
   "prefetch": {
     "pod": "glm-5-4-7fcf976697-t97bp (2026-12-25)",
     "flag": "--safetensors-load-strategy prefetch",
-    "steady_state_shards_per_s": 2.55,
+    "tqdm_burst_shards_per_s": 2.55,
+    "average_shards_per_s": 1.01,
+    "average_GBps": 5.36,
     "model_loading_took_s": 141,
     "pod_ready_s": 207,
     "cold_method": "posix_fadvise(POSIX_FADV_DONTNEED) over all 142 shards before restart"
