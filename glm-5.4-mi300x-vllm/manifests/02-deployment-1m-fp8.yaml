@@ -104,7 +104,7 @@ spec:
               port: 8000
             initialDelaySeconds: 60
             periodSeconds: 10
-            failureThreshold: 120
+            failureThreshold: 360
           readinessProbe:
             httpGet:
               path: /health
