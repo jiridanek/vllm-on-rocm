@@ -79,6 +79,7 @@ script.
 | `patches/apply_gfx942_cpp_patches.py` | Minimal patches for the derived image |
 | `patches/gfx942_common.py` | Shared `fused_q` chunk wrapper |
 | `tests/bench_openai.py` | Streaming TTFT/decode/prefill benchmark |
+| `tests/prefill_interference.py` | Controlled decode-alone vs decode-during-a-61k-token-prefill probe |
 | `tests/test_real.py` | Health, coding, tool-call, and 2.5K-token checks |
 | `tests/test_long_context.py` | >32K-token needle retrieval |
 | `tests/test_long_context_256k.py` | ~256K-token needle retrieval |
@@ -89,6 +90,7 @@ script.
 | `docs/stall-research-2026-12-26.md` | Slack/Jira/upstream evidence for the stall candidates, reconciled with the forensics; live measurements |
 | `docs/lessons-from-qwen-3.8.md` | Qwen3.8 notes reviewed against GLM-5.4: the gaps found (estimator-off risk, alerting, warmup nonces, cache isolation) |
 | `docs/fragmentation-2026-12-26.md` | Memory-fragmentation measurements for the KFD wedge: buddyinfo, THP/shmem policy, page tables, IOMMU |
+| `docs/prefill-interference-2026-12-26.md` | Prefill-vs-decode starvation: the 28-min cold-prefix storm in the load review + a controlled probe (4.5x per-stream drop) |
 | `benchmarks/` | Raw benchmark JSON and methodology |
 
 ## Prerequisites
