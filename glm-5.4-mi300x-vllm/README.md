@@ -33,6 +33,7 @@ hardware.
 | Vision-enabled KV pool (1M FP8, image:4 profiling) | 1,491,494 tokens (1.42x of 1M) |
 | 8-way concurrent sustained decode (vision manifest, MTP=5) | 328.8 tok/s aggregate |
 | 252,990-token needle retrieval (vision manifest, 10/50/90%) | Passed in 49.5-59.7 s |
+| 409,867-token prompt re-sent after pool eviction (1 TiB CPU tier) | **3.4 s** warm vs 97-253 s cold |
 
 See [benchmarks/README.md](./benchmarks/README.md) for methodology, raw JSON,
 and caveats. The 200 tok/s single-stream target is not reached yet; the best
@@ -361,23 +362,36 @@ tiny-output smoke goes from 35.6 to 106.6 tok/s aggregate (per-request latency
 
 ### CPU KV offloading (`--kv-offloading-size`)
 
-`--kv-offloading-size 512` (GiB, summed across TP ranks = 64 GiB/rank) activates
-vLLM's V1-native CPU offloader: `OffloadingConnector` + `CPUOffloadingSpec`
-(`kv_offloading_backend=native`). The host buffer is an mmap'd shared region
-with best-effort pinned registration that degrades to pageable copies. The flag
-is independent of `--disable-extensible-kv-cache`, which stays set. The node's
-2.0 TiB RAM leaves room for the tier alongside the 705 GiB weight page cache,
-and the deployment sets no memory limit.
+`--kv-offloading-size 1024` (GiB, summed across TP ranks = 128 GiB/rank)
+activates vLLM's V1-native CPU offloader: `OffloadingConnector` +
+`CPUOffloadingSpec` (`kv_offloading_backend=native`). The host buffer is an
+mmap'd shared region, prefaulted at boot, with best-effort pinned registration
+that degrades to pageable copies. The flag is independent of
+`--disable-extensible-kv-cache`, which stays set. `--kv-cache-metrics` exposes
+the tier over `/metrics` (`vllm:kv_offload_store_bytes`,
+`vllm:kv_offload_load_bytes`, `vllm:prompt_tokens_cached_by_source`). The
+node's 2.0 TiB RAM holds the 1 TiB prefaulted tier alongside the 705 GiB
+weight page cache with `MemoryPressure: False` (8 x 134.7 GiB worker RSS).
 
-Serving is validated with the tier active (8-way smoke 120.4 tok/s, PNG
-grounding, 256K needle 51.5 s - no regression). An eviction probe (409,867 +
-437,668 + 842,749 prompt tokens = 1.69M against the 1.49M pool, then a re-send
-of the first prompt) kept all four needle retrievals correct, but the warm
-re-send ran 97.9 s versus 95.1 s cold: no measurable CPU-tier reload benefit in
-this single-shot probe, and no store/load activity appears at INFO logging.
-Treat the 512 GiB tier as enabled and harmless on this build; making Tier-2
-reloads actually pay (`--kv-cache-metrics`, the `lmcache` backend, larger
-tiers) is future work.
+**The tier must be larger than the GPU pool.** At 512 GiB (64 GiB/rank, about
+1.31M tokens) the eviction probe's own fill (1.69M tokens against the
+1,491,620-token pool) LRU-evicted the first prompt from the CPU tier exactly
+as from GPU, so the warm re-send recomputed fully. At 1024 GiB (128 GiB/rank,
+about 2.6M tokens) the same probe:
+
+- stores 654.7 GiB of KV while serving (stores overlap prefill at ~40 GB/s);
+- re-sends the evicted 409,867-token prompt in **3.4 s versus 252.9 s cold**
+  (74x; steady-state cold is ~97-107 s, so 28-32x):
+  `prompt_tokens_cached_by_source{source="host"}` counts all 409,856 tokens
+  served from the CPU tier, and `kv_offload_load_bytes` shows 158.8 GiB
+  loaded (~47 GB/s);
+- serves a second re-send in 3.2 s from the GPU prefix cache: the tier
+  reload promotes the prefix back into HBM;
+- leaves serving otherwise unchanged (8-way smoke 120.4 tok/s, PNG grounding,
+  256K needle 51.5 s).
+
+The 252.9 s cold time is a first-prefill-after-boot artifact; the warm-path
+speedup does not depend on it.
 
 ### Frontend choice (Rust vs Python)
 

@@ -40,7 +40,8 @@ spec:
               --max-num-batched-tokens 8192
               --gpu-memory-utilization 0.90
               --kv-cache-dtype fp8_e4m3
-              --kv-offloading-size 512
+              --kv-offloading-size 1024
+              --kv-cache-metrics
               --disable-extensible-kv-cache
               --compilation-config '{"custom_ops":["all"],"cudagraph_mode":"FULL_DECODE_ONLY","cudagraph_capture_sizes":[1,2,3,4,5,6,12,18,24,30,36,42,48]}'
               --linear-backend aiter
