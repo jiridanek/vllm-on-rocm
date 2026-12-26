@@ -11,6 +11,17 @@ hardware.
 > for gfx942. Pin the image digest and review the patches before production
 > use.
 
+**vLLM version: pinned to a vendor dev snapshot, not a release.** The base
+image `vllm/vllm-openai-rocm:glm54` ships `0.34.1rc1.dev316+gd2bc78fe4`
+(from the vendor branch `Inferact/vllm-internal`). **No released vLLM
+supports GLM-5.4 yet** - v0.36.0 (2026-12-25) and main have no
+`vllm/models/glm_loop/`, model PRs
+[#77220](https://github.com/vllm-project/vllm/pull/77220) and
+[#77252](https://github.com/vllm-project/vllm/pull/77252) are still open,
+and the official recipe requires vLLM >= 0.37.0 (nightly wheel). Do not
+rebase to a release tag expecting GLM-5.4 to load; see
+[docs/vllm-rs-vendor-audit.md](./docs/vllm-rs-vendor-audit.md) for provenance.
+
 ## Measured results
 
 | Check | Result |
@@ -644,8 +655,9 @@ suspected but not confirmed.
 ## Known limitations
 
 - **Image-specific:** the derived image is based on the exact
-  `vllm/vllm-openai-rocm:glm54` Python package. A different base image needs
-  the patches revalidated.
+  `vllm/vllm-openai-rocm:glm54` Python package - an unreleased vendor
+  0.34.1 dev snapshot; no vLLM release supports GLM-5.4 yet (see top). A
+  different base image needs the patches revalidated.
 - **BF16 KV is the validated 262K default:** the experimental FP8 KV path
   (`apply_fp8_fnuz_patches.py`) decodes gfx942's native `e4m3fnuz` in AITER's
   Triton sparse MLA kernel and keeps queries BF16. It enables the 1,048,576
