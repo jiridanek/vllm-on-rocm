@@ -209,12 +209,16 @@ Without an API key, `/v1/models` returns `401`; with the key it returns
   `stream: true` or `reasoning_effort: "low"`.
 - **Pin the image digest:** the derived image contains patched Python and
   rebuilt extensions. A moving tag can change behavior after a reschedule.
+- **Pull from the cluster's internal registry:** `quay.io` is not reachable
+  from this cluster (pulls of the pinned digest fail with `ErrImagePull`);
+  reference the internal-registry mirror of the same digest instead, as
+  `02-deployment-1m-fp8-vision.yaml` does.
 - **Persistent JIT cache:** keep the `glm-5-4-jit-cache` PVC across restarts;
   clear it only when the image or AITER flags change.
 - **Recreate strategy:** the Deployment uses `Recreate` because it holds all
   8 GPUs and RWO volumes; a rolling update would deadlock.
-- **Startup probe:** the 2-hour startup budget covers weight loading, kernel
-  compilation, and HIP graph capture.
+- **Startup probe:** the 61-minute startup budget covers weight loading,
+  kernel compilation, and HIP graph capture.
 
 ## Fast cold start
 
@@ -377,17 +381,32 @@ tiers) is future work.
 
 ### Frontend choice (Rust vs Python)
 
-A controlled A/B on a text-only variant of this config (`--language-model-only`,
-both arms identical except `VLLM_USE_RUST_FRONTEND`) found text serving
-equivalent within noise: TTFT ~0.75 s median on both, 8-way aggregate
-111-115 tok/s on both, forced tool calls and needle retrieval correct on both,
-`reasoning_effort` honored on both, and reasoning exposed under the `reasoning`
-key on both. Two differences matter: the Python frontend cannot load the full
-multimodal architecture at all (with or without `--limit-mm-per-prompt`, the
-`glm5next` processor raises), so the Rust frontend is the only path to vision
-and the one this manifest pins; and the Rust frontend logs that
-`--enable-auto-tool-choice` is ignored, while explicit `tool_choice` still
-works on both.
+**Verdict: keep `VLLM_USE_RUST_FRONTEND=1`.** The A/B found no measurable
+text-serving difference, and the Rust frontend is the only one that can load
+the full multimodal model - so it costs nothing and is mandatory for this
+manifest.
+
+Both arms ran the identical text-only config (`--language-model-only`, 8-way
+concurrency, widened capture sizes, 512 GiB CPU offloading), with only the
+frontend differing:
+
+| Metric | Python (`=0`) | Rust (`=1`) |
+| --- | --- | --- |
+| TTFT median (5 streaming runs) | 0.750 s | 0.756 s |
+| Short-request median | 0.79 s | 0.74 s |
+| 8-way aggregate | 114.5 tok/s | 111.3 tok/s |
+| Forced tool call / 2.5K needle | pass | pass |
+| Boot (single run per arm) | 240 s | 380 s |
+
+Text serving is equivalent within noise: `reasoning_effort` is honored on
+both, reasoning is exposed under the same `reasoning` key on both, and the
+boot-time gap is a single sample per arm (earlier Rust boots ran 220-240 s).
+Two differences matter: the Python frontend cannot load the full multimodal
+architecture at all (with or without `--limit-mm-per-prompt`, the `glm5next`
+processor raises), so `--language-model-only` is mandatory under Python and
+the Rust frontend is the only path to vision; and the Rust frontend logs
+that `--enable-auto-tool-choice` is ignored, while explicit `tool_choice`
+still works on both.
 
 ## Reduced-size fake checkpoints
 
