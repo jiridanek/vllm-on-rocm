@@ -109,6 +109,13 @@ def main():
     ap.add_argument("--timeout", type=float, default=900.0)
     ap.add_argument("--reasoning-effort", default=None)
     ap.add_argument("--output-json", default=None)
+    ap.add_argument(
+        "--reuse-prefix",
+        action="store_true",
+        help="Do not prepend the per-run 'Run {i}:' label: every run uses the "
+        "identical prompt, so the warmup fills the prefix cache and the measured "
+        "runs are warm-prefix (long-context decode without repeated prefill).",
+    )
     args = ap.parse_args()
 
     if args.prompt_file:
@@ -124,7 +131,7 @@ def main():
     api_key = os.environ.get(args.api_key_env)
     results = []
     for i in range(args.warmup + args.runs):
-        run_prompt = f"Run {i}: {prompt}"
+        run_prompt = prompt if args.reuse_prefix else f"Run {i}: {prompt}"
         r = stream_chat(
             args.base_url,
             api_key,

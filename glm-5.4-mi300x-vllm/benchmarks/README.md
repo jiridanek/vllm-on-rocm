@@ -80,7 +80,9 @@ full attention) and the LoopLM dual-pass KV state. The 256K test targets a
   prefix left by the previous invocation: that is the 0.67 s TTFT in
   `glm-5.4-final2-256k-decode-sustained.json` (same `Run 1:` prompt as the
   earlier invocation, ~1 h prior on the same server). Add a per-invocation
-  nonce if you need truly cold prompts.
+  nonce if you need truly cold prompts. For warm-prefix measurements pass
+  `--reuse-prefix` to `tests/bench_openai.py` (drops the `Run {i}:` label so
+  the warmup fills the cache and the measured runs only pay decode).
 - Benchmarks run through `oc port-forward` to avoid Route/HAProxy timeouts.
 
 ## Reproduce
