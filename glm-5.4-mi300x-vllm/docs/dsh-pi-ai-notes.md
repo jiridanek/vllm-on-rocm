@@ -30,6 +30,14 @@ rocm-glm54:
 
 ## Problem: /v1/responses rejects images inside function_call_output (2026-12-26)
 
+> **Resolved the same day.** A from-source rebuilt `vllm-rs` (image digest
+> `95b8fe83...`: upstream `da11057e` + the three Rust hunks of vllm#77220 +
+> the vllm#69671 `convert.rs` patch) is deployed; the formerly failing
+> `function_call_output`-with-`input_image` shape now returns **200**, and the
+> renderer is `glm5_next` (was `hf`). **Stay on `openai-responses`** - the
+> switch to `openai-completions` was the fallback and is no longer needed.
+> See README and `docs/vllm-rs-vendor-audit.md`.
+
 **Symptom.** Any DSH turn whose history contains a tool result with an image
 fails with:
 
@@ -95,8 +103,9 @@ image(s) from tool result:" user turn as the person speaking).
    once a ROCm build includes the 2026-12-25 merge, or backport the
    one-function patch (`into_text_content()` -> `convert_content_parts()`
    in `rust/src/server/src/routes/openai/responses/convert.rs`) if the
-   image build ever compiles vllm-rs.
-1. **Switch the provider to `api: openai-completions`** - pi-ai then encodes
+   image build ever compiles vllm-rs. **Done 2026-12-26: from-source
+   vllm-rs rebuild -> digest `95b8fe83...` (see above).**
+1. **(Fallback - no longer needed.) Switch the provider to `api: openai-completions`** - pi-ai then encodes
    image tool results correctly (text + following user-message image); full
    vision retained; profile hot-reloads. Re-add the completions-only compat
    fields (`compat.supportsReasoningEffort`, `compat.maxTokensField`) and
@@ -134,6 +143,25 @@ image(s) from tool result:" user turn as the person speaking).
 - **Low reasoning effort emits no thinking tokens at all** - use high (or
   request max explicitly per turn) when reasoning matters.
 
+## Video from DSH: not possible on either protocol
+
+pi-ai 1.10.0 models message content as `TextContent | ImageContent` only
+(`dist/types.d.ts`; the upstream request earendil-works/pi#3200 is open), so
+DSH cannot attach a video on either `openai-responses` or
+`openai-completions`. On top of that the OpenAI Responses schema has no video
+part (openai-node#1778 closed not planned; vllm#32685 likewise) and this
+Rust frontend's `/v1/responses` rejects `input_video` with a deserialize
+error. The deployment is not the limit: `/v1/chat/completions` accepts
+`{"type": "video_url", "video_url": {"url": "data:video/mp4;base64,..."}}`
+and was validated with a 4 s testsrc clip (`deploy/warmup-paths.py` step 6).
+
+Ways to use video:
+
+- POST directly to `/v1/chat/completions` with the `video_url` block (base64
+  the mp4 into it); this is the full native temporal path;
+- extract frames with `ffmpeg` and send the PNGs as images: in a user message
+  on `openai-responses`, or in a tool result now that `95b8fe83` is deployed.
+
 ## What the stack serves (vllm-rs frontend)
 
 | Endpoint | Status |
@@ -155,6 +183,9 @@ So of pi-ai's many adapters only `openai-completions` and
   a tool returned an image; every subsequent turn of the session failed.
   Root-caused the same day; verdict corrected after upstream research:
   vllm-rs bug, fixed upstream in vllm#69671 (merged 2026-12-25).
+- **2026-12-26 22:15Z:** from-source vllm-rs rebuild (95b8fe83...) deployed;
+  the failing shape returns 200 again (the history-replay path is open);
+  stay on `openai-responses`.
 
 ## References (researched 2026-12-26)
 

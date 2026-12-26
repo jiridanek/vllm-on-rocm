@@ -155,6 +155,10 @@ qwen2_5_vl→qwen2_vl (no GLM).
 - **Image versions** (verified by reading the wheel metadata layer):
   - `vllm/vllm-openai-rocm:glm54` — `0.34.1rc1.dev316+gd2bc78fe4.rocm100`,
     pushed 2026-12-23T13:32:23Z, digest `sha256:e9fdd248…` (our base).
+    Tag-movement re-check 2026-12-26 22:30Z: **not possible from this Mac** -
+    `crane digest quay.io/vllm/vllm-openai-rocm:glm54` returns 401
+    `Could not find robot with specified username` (the quay API also 401).
+    Re-check with a valid quay credential; the tag is mutable.
   - `vllm/vllm-openai:glm54` — `0.17.2rc1.dev11545+gd523fb57c.d20261224`,
     re-pushed 2026-12-25T10:24:43Z (both amd64 + arm64).
   - The `0.1.dev26450+g3f71d086c` string quoted in some discussions is an

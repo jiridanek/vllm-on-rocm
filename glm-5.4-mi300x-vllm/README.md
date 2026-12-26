@@ -575,6 +575,10 @@ suspected but not confirmed.
   `function_call_output`-with-`input_image` shape now returns 200, the
   renderer resolves to `glm5_next` (was `hf`), and the 10-step warmup
   passes (vision + video included). See `docs/vllm-rs-vendor-audit.md`.
+  **Stay on `openai-responses`**: the only reason to consider
+  `openai-completions` was this 400, and it is gone. Switching also needs
+  the completions-only `compat` fields and re-checking that `contextWindow`
+  / `maxTokens` survive the `api:` change (see `docs/dsh-pi-ai-notes.md`).
   (The same-shape checks on the Python frontend and the Rust chat endpoint
   were already 200.) The stack serves `/v1/chat/completions`, `/v1/completions`,
   `/v1/responses`, `/v1/models`, `/health`, `/v1/metrics`; no embeddings
@@ -733,9 +737,19 @@ fewer tokens per frame), a 4 s testsrc clip to 1,073.
 
 **Protocol note:** video works through `/v1/chat/completions`
 (`{"type": "video_url", "video_url": {"url": "data:video/mp4;base64,..."}}`)
-only. The Rust frontend's `/v1/responses` has no video content part -
-`input_video` fails with a deserialize error. DSH/pi-ai video therefore
-requires the `openai-completions` API.
+only. The official OpenAI Responses schema has no video input part
+(openai-node#1778 closed not planned; vllm#32685 likewise), and this Rust
+frontend's `/v1/responses` rejects `input_video` with a deserialize error.
+DSH/pi-ai cannot attach video on *either* protocol: pi-ai 1.10.0's content
+types are `TextContent | ImageContent` only (earendil-works/pi#3200 is open).
+So switching DSH to `openai-completions` does **not** enable video. Use
+either:
+
+- a direct POST to `/v1/chat/completions` with the `video_url` block above
+  (what `deploy/warmup-paths.py` step 6 does) - the full 3D-ViT path;
+- `ffmpeg` frame extraction into PNGs, sent as images: in a user message on
+  `openai-responses`, or in a tool result (works again since the
+  `95b8fe83` vllm-rs rebuild).
 
 **About fps: 2** (`processor_config.json`): this is the model's native
 temporal SAMPLING rate, not a limit on what you can send. Any input frame
