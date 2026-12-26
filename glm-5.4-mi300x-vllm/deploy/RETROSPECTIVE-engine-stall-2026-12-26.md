@@ -57,8 +57,20 @@ the 389-s step survive instead of tripping the 300-s default RPC timeout.
 - Deadlock: self-recovery, the warning text itself names compilation, mtime evidence.
 - The alleged second hang (12:05-12:12Z) never happened on this pod: pod log shows
   normal traffic then; earlier notes confused CET/UTC.
-- Boot 7-min tp:0->ep:0 communicator gap: separate phenomenon (no cache writes in
-  that window); still open.
+- Boot 7-min tp:0->ep:0 communicator gap: SOLVED - the same KFD workqueue
+  wedge described in Addendum 2; never was RCCL.
+
+## Addendum 2 (2026-12-26 evening): the KFD boot-stall wedge
+
+During the vllm-rs fix rollout, the fresh pod stalled even earlier than
+tp:0 - at the very first GPU open - with the kernel stack
+`kfd_open -> kfd_create_process -> __flush_workqueue`, zero bytes read,
+and the hung-task detector firing every 122 s. The trigger is teardown
+work from the previous pod (graceful 120 s teardown did NOT avoid it),
+the KFD registry was clean, node disks idle. GPU reset (8x FLR) did not
+release the wedge; a node reboot did (fresh KFD state -> clean ~4-5 min
+boot). Full playbook and ladder: README section "Boot stalls: KFD
+workqueue wedge".
 
 ## Instrumentation gaps (now closed)
 

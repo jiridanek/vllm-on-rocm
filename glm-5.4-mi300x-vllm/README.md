@@ -292,6 +292,55 @@ keep `curl -k` for manual checks.
   8 seqs x 6 MTP positions = 48 is the current graph ceiling, so larger
   batches would silently fall back to eager decode.
 
+## Boot stalls: KFD workqueue wedge
+
+Sometimes the first GPU device open of a fresh pod wedges in the kernel:
+the pod prints the startup banner, then goes silent (no EngineCore init,
+`/health` never comes up) for minutes to indefinitely. The kernel stack
+(captured live 2026-12-26) is:
+
+    openat("/dev/kfd") -> kfd_open -> kfd_create_process -> __flush_workqueue
+
+`kfd_create_process` flushes a workqueue that still holds teardown work
+from the PREVIOUS pod (dmesg shows `amdgpu: Freeing queue vital buffer ...
+queue evicted` at teardown time); the flush waits behind a work item that
+never completes. This is the true nature of the earlier "7-minute
+tp:0->ep:0 silent gap" - it was never RCCL. It can strike after graceful
+teardowns too (a 120 s grace did not avoid it), and its length varies
+(one episode self-recovered after ~7 min; another ran 16+ min with none).
+
+Diagnosis playbook (all read-only, in the pod unless noted):
+
+- `cat /proc/<pid>/wchan` - expect `__flush_workqueue`;
+  `/proc/<pid>/syscall` - expect `openat`; `/proc/<pid>/io` -
+  `read_bytes: 0` proves it is NOT disk I/O.
+- `dd if=/proc/<pid>/mem bs=1 skip=$((<path-arg-from-syscall>)` reveals
+  the path being opened: `/dev/kfd`.
+- Node side (`oc debug node/...`): find the host pid via `ps`, read
+  `/proc/<pid>/stack` for the kernel stack; `dmesg` shows the hung-task
+  detector re-reporting the same task every `hung_task_timeout` (~122 s)
+  with the KFD frames.
+- Confirming signals: KFD registry empty
+  (`/sys/class/kfd/kfd/topology/nodes/0/procids`), node disks idle
+  (`iostat`), exactly one D-state task on the whole node.
+
+Escalation ladder (validated 2026-12-26):
+
+1. **Wait ~10 min** - it sometimes self-recovers (one episode resolved
+   after ~7 min). Zero cost, bounded by the 60-min startupProbe budget.
+2. **GPU reset from the node** - per-card FLR
+   (`for c in /sys/class/drm/card*/device; do echo 1 > $c/reset; done`)
+   executed cleanly on all 8 MI300X and did **not** release the wedge:
+   the stuck work survives function-level reset. Negative result -
+   do not spend long here.
+3. **Node reboot** - reliable, the only observed cure. After reboot the
+   pod boots clean (fresh KFD state) on the ~4-5 min fast path (63 s warm
+   weight load + ~2 min CPU-tier allocation + capture), not the gap.
+
+Known gaps: the hang-watcher detects runtime stalls only
+(shm_broadcast signature); boot stalls need their own trigger - pod
+Running, log-line count frozen, and a D-state process on `/dev/kfd`.
+
 ## Fast cold start
 
 Cold start has three independent layers; the recipe mitigates the first two.
