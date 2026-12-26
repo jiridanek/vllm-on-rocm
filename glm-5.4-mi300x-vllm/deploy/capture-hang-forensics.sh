@@ -11,7 +11,7 @@ POD="${2:-$(oc -n "$NS" get pods -l app=glm-5-4 -o jsonpath='{.items[0].metadata
 OUT="${FORENSICS_DIR:-/tmp/forensics-$(date +%Y%m%dT%H%M%S)}"
 ROUTE="${ROUTE:-https://glm-5-4-jdanek.apps.sndgpuasw.cat.mvbp-cloud.com}"
 mkdir -p "$OUT"
-note() { echo "[$(date -Is)] $*" | tee -a "$OUT/timeline.txt"; }
+note() { echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] $*" | tee -a "$OUT/timeline.txt"; }
 
 note "pod=$NS/$POD out=$OUT"
 oc -n "$NS" get pod "$POD" -o yaml            > "$OUT/pod.yaml"    2>&1
