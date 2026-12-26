@@ -281,6 +281,16 @@ keep `curl -k` for manual checks.
   8 GPUs and RWO volumes; a rolling update would deadlock.
 - **Startup probe:** the 61-minute startup budget covers weight loading,
   kernel compilation, and HIP graph capture.
+- **Queueing under concurrent clients:** at `--max-num-seqs 8` the engine
+  holds 8 streams; requests beyond that wait, and DSH/pi-ai's 300 s stream
+  idle timeout can fire while a request is still queued (observed under
+  heavy multi-session load: 8 running, 9-14 waiting, aggregate ~450 tok/s,
+  five client aborts - distinct from a stall, where generation is zero).
+  If you routinely run more than 8 concurrent agents, cap client
+  concurrency or raise the client idle timeout. Raising
+  `--max-num-seqs` to 16 also requires extending `cudagraph_capture_sizes`:
+  8 seqs x 6 MTP positions = 48 is the current graph ceiling, so larger
+  batches would silently fall back to eager decode.
 
 ## Fast cold start
 

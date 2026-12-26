@@ -94,6 +94,11 @@ spec:
               value: "1"
             - name: AITER_BATON_TIMEOUT
               value: "7200"
+            # RCCL bootstrap diagnostics: capture tp:0 -> ep:0 init timings
+            - name: NCCL_DEBUG
+              value: "INFO"
+            - name: NCCL_DEBUG_SUBSYS
+              value: "INIT,NET,ENV"
             - name: VLLM_MEMORY_PROFILER_ESTIMATE_CUDAGRAPHS
               value: "0"
             - name: VLLM_ENGINE_READY_TIMEOUT_S
