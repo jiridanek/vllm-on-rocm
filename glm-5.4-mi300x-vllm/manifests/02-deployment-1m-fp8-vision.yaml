@@ -1,0 +1,139 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: glm-5-4
+  namespace: jdanek
+  labels:
+    app: glm-5-4
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  progressDeadlineSeconds: 3600
+  selector:
+    matchLabels:
+      app: glm-5-4
+  template:
+    metadata:
+      labels:
+        app: glm-5-4
+    spec:
+      priorityClassName: gpu-high-priority
+      nodeSelector:
+        kubernetes.io/hostname: sndgpuasw-mi300x-2
+      containers:
+        - name: vllm
+          image: image-registry.openshift-image-registry.svc:5000/jdanek/vllm-glm54-gfx942-src@sha256:faf6be4f46f416427f172a3d30ee7a3edecf1c678d3b13871f96f824037d9d3d
+          command: ["sh", "-c"]
+          args:
+            - >-
+              exec vllm serve /modelcache/GLM-5.4-FP8
+              --served-model-name zai-org/GLM-5.4-FP8
+              --host 0.0.0.0
+              --port 8000
+              --trust-remote-code
+              --limit-mm-per-prompt
+              '{"image": 4, "video": 0}'
+              --tensor-parallel-size 8
+              --max-model-len 1048576
+              --max-num-seqs 8
+              --max-num-batched-tokens 8192
+              --gpu-memory-utilization 0.90
+              --kv-cache-dtype fp8_e4m3
+              --kv-offloading-size 512
+              --disable-extensible-kv-cache
+              --compilation-config '{"custom_ops":["all"],"cudagraph_mode":"FULL_DECODE_ONLY","cudagraph_capture_sizes":[1,2,3,4,5,6,12,18,24,30,36,42,48]}'
+              --linear-backend aiter
+              --moe-backend aiter
+              --speculative-config '{"method":"mtp","num_speculative_tokens":5,"use_local_argmax_reduction":false}'
+              --tool-call-parser glm47
+              --enable-auto-tool-choice
+              --reasoning-parser glm47
+              --disable-log-requests
+              --api-key $(VLLM_API_KEY)
+              --safetensors-load-strategy prefetch
+          ports:
+            - name: http
+              containerPort: 8000
+          env:
+            - name: HOME
+              value: /modelcache
+            - name: XDG_CACHE_HOME
+              value: /jit-cache/cache
+            - name: FLYDSL_RUNTIME_CACHE_DIR
+              value: /jit-cache/flydsl
+            - name: AITER_FLYDSL_AOT_CACHE_DIR
+              value: /jit-cache/aiter-aot
+            - name: TRITON_CACHE_DIR
+              value: /jit-cache/triton
+            - name: VLLM_CACHE_ROOT
+              value: /jit-cache/vllm
+            - name: AITER_JIT_DIR
+              value: /jit-cache/aiter/jit
+            - name: HF_HUB_OFFLINE
+              value: "1"
+            - name: HF_HOME
+              value: /modelcache/hf
+            - name: VLLM_USE_RUST_FRONTEND
+              value: "1"
+            - name: VLLM_ROCM_USE_AITER
+              value: "1"
+            - name: VLLM_ROCM_USE_AITER_MOE
+              value: "1"
+            - name: VLLM_ROCM_USE_AITER_TRITON_SPARSE_MLA
+              value: "1"
+            - name: VLLM_ROCM_USE_SKINNY_GEMM
+              value: "1"
+            - name: AITER_ROCM_ARCH
+              value: gfx942
+            - name: TORCH_COMPILE_DISABLE
+              value: "1"
+            - name: AITER_BYPASS_TUNE_CONFIG
+              value: "1"
+            - name: VLLM_MEMORY_PROFILER_ESTIMATE_CUDAGRAPHS
+              value: "0"
+            - name: VLLM_ENGINE_READY_TIMEOUT_S
+              value: "3600"
+            - name: VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS
+              value: "3600"
+            - name: VLLM_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: thinkingcap-api-key
+                  key: api-key
+          startupProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 60
+            periodSeconds: 10
+            failureThreshold: 360
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          resources:
+            requests:
+              amd.com/gpu: "8"
+            limits:
+              amd.com/gpu: "8"
+          volumeMounts:
+            - name: modelcache
+              mountPath: /modelcache
+            - name: jit-cache
+              mountPath: /jit-cache
+            - name: dshm
+              mountPath: /dev/shm
+      volumes:
+        - name: modelcache
+          persistentVolumeClaim:
+            claimName: glm-5-4-fp8-cache
+        - name: jit-cache
+          persistentVolumeClaim:
+            claimName: glm-5-4-jit-cache
+        - name: dshm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 16Gi

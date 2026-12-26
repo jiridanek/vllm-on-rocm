@@ -30,6 +30,9 @@ hardware.
 | Weight load | 282 shards, 726.7 GiB |
 | Weights + non-torch memory | ~97.6 GiB per GPU |
 | KV cache | ~725K BF16 tokens |
+| Vision-enabled KV pool (1M FP8, image:4 profiling) | 1,491,494 tokens (1.42x of 1M) |
+| 8-way concurrent sustained decode (vision manifest, MTP=5) | 328.8 tok/s aggregate |
+| 252,990-token needle retrieval (vision manifest, 10/50/90%) | Passed in 49.5-59.7 s |
 
 See [benchmarks/README.md](./benchmarks/README.md) for methodology, raw JSON,
 and caveats. The 200 tok/s single-stream target is not reached yet; the best
@@ -296,6 +299,81 @@ The image is pinned to
 `quay.io/jdanek/vllm-glm54-gfx942@sha256:faf6be4f46f416427f172a3d30ee7a3edecf1c678d3b13871f96f824037d9d3d`.
 This path is newer than the BF16 KV 262K recipe; validate it for your workload
 before production use.
+
+## Vision, concurrency, and CPU KV offloading
+
+`manifests/02-deployment-1m-fp8-vision.yaml` extends the 1M FP8-KV deployment
+with image input, 8-way request concurrency, and a CPU KV offloading tier.
+Rollback is `manifests/02-deployment-1m-fp8.yaml` (text-only, single request).
+
+### Vision input
+
+- Drop `--language-model-only` and add `--limit-mm-per-prompt '{"image": 4, "video": 0}'`.
+- **`VLLM_USE_RUST_FRONTEND=1` is required.** The `glm5next` multimodal processor
+  refuses to initialize under the Python frontend
+  (`ValueError: ... multimodal preprocessing requires the Rust frontend`), and the
+  base manifest sets it to `"0"` - the vision manifest flips it to `"1"`. Text
+  serving, `glm47` tool-call and reasoning parsing, and both `reasoning_effort`
+  interfaces (top-level and `chat_template_kwargs`) were revalidated through the
+  Rust frontend.
+- The image is the same digest as the base manifest (`faf6be4f...`), referenced
+  through the cluster's internal registry (`vllm-glm54-gfx942-src`).
+- Measured: KV pool 1,522,996 -> 1,491,494 tokens (-31,502, ~2%) after ViT
+  weights and 4-image profiling; per-rank weight memory 98.53 GiB; boot unchanged
+  (~142 s weight load, pod Ready in ~4 min).
+- Grounding: a 64x64 split PNG ("Red and blue", 52 prompt tokens) and a 1280x720
+  quadrant image (1,242 prompt tokens, crossing the 1,024-token `fused_q` chunk
+  boundary) both answer correctly.
+- `reasoning_effort: "low"` skips thinking entirely (0 reasoning tokens, instant
+  answers). Good for interactive clients; it trades away accuracy on hard coding
+  and math tasks.
+- The MTP draft model runs on text-only inputs (logged warning); the target model
+  verifies every draft against the full multimodal KV state, so this is safe, but
+  acceptance may dip on image-heavy turns.
+- 256K needle retrieval at 10/50/90% positions passes in 49.5-59.7 s
+  (`benchmarks/glm-5.4-vision-256k-pos*.json`).
+
+### Concurrency (`--max-num-seqs 8`)
+
+`--max-num-seqs 8` alone is not enough on this build. Decode CUDA graphs are
+keyed by request count and derived from the legacy `cudagraph_capture_sizes` as
+`max_cudagraph_capture_size // (1 + num_speculative_tokens)` requests per graph.
+With `[1..6]` and MTP=5 that is 6 // 6 = 1, so any decode step with two or more
+requests silently fell back to eager mode (35.6 tok/s aggregate on an 8-way
+tiny-output smoke). Widen the list instead:
+
+    --compilation-config '{"custom_ops":["all"],"cudagraph_mode":"FULL_DECODE_ONLY","cudagraph_capture_sizes":[1,2,3,4,5,6,12,18,24,30,36,42,48]}'
+
+The resolver derives `decode_cudagraph_capture_request_sizes: [1..8]` from it
+(8 decode graphs, 0.80 GiB, ~6 s capture) while the small sizes keep covering
+the MTP re-prefill edge. Do not mix the legacy list with the split fields
+(`decode_cudagraph_capture_request_sizes` or
+`prefill_cudagraph_capture_token_sizes`): the validator rejects the combination.
+
+Measured with graphs covering all 8 requests: 8 concurrent ~200-token streams
+reach **328.8 tok/s aggregate** versus 66.7 tok/s single-stream, and the
+tiny-output smoke goes from 35.6 to 106.6 tok/s aggregate (per-request latency
+2.5-4.8 s -> 1.3-1.6 s). GPU KV pool is unchanged (~1.49M tokens).
+
+### CPU KV offloading (`--kv-offloading-size`)
+
+`--kv-offloading-size 512` (GiB, summed across TP ranks = 64 GiB/rank) activates
+vLLM's V1-native CPU offloader: `OffloadingConnector` + `CPUOffloadingSpec`
+(`kv_offloading_backend=native`). The host buffer is an mmap'd shared region
+with best-effort pinned registration that degrades to pageable copies. The flag
+is independent of `--disable-extensible-kv-cache`, which stays set. The node's
+2.0 TiB RAM leaves room for the tier alongside the 705 GiB weight page cache,
+and the deployment sets no memory limit.
+
+Serving is validated with the tier active (8-way smoke 120.4 tok/s, PNG
+grounding, 256K needle 51.5 s - no regression). An eviction probe (409,867 +
+437,668 + 842,749 prompt tokens = 1.69M against the 1.49M pool, then a re-send
+of the first prompt) kept all four needle retrievals correct, but the warm
+re-send ran 97.9 s versus 95.1 s cold: no measurable CPU-tier reload benefit in
+this single-shot probe, and no store/load activity appears at INFO logging.
+Treat the 512 GiB tier as enabled and harmless on this build; making Tier-2
+reloads actually pay (`--kv-cache-metrics`, the `lmcache` backend, larger
+tiers) is future work.
 
 ## Reduced-size fake checkpoints
 

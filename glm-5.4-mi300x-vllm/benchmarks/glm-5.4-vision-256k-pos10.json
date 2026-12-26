@@ -1,0 +1,10 @@
+{
+  "model": "zai-org/GLM-5.4-FP8",
+  "prompt_tokens": 252990,
+  "completion_tokens": 51,
+  "latency_s": 59.73503158299718,
+  "approx_prefill_tps": 4235.203251688083,
+  "needle_found": true,
+  "needle_fraction": 0.1,
+  "content": "MANGO-86420"
+}
