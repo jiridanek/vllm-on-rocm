@@ -92,6 +92,8 @@ spec:
               value: "1"
             - name: AITER_BYPASS_TUNE_CONFIG
               value: "1"
+            - name: AITER_BATON_TIMEOUT
+              value: "7200"
             - name: VLLM_MEMORY_PROFILER_ESTIMATE_CUDAGRAPHS
               value: "0"
             - name: VLLM_ENGINE_READY_TIMEOUT_S

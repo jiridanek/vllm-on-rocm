@@ -1,0 +1,163 @@
+#!/usr/bin/env python3
+'''Exercise every serving path after boot so lazy JIT builds happen before traffic.
+
+vLLM's startup warmup only covers fresh prompts. A prefix-cache-hit prefill
+takes the extend path and can be the first request to touch an AITER/CK-Tile
+module, which then compiles for minutes inside a TP worker (see
+deploy/RETROSPECTIVE-engine-stall-2026-12-26.md). This script forces each
+path to run on purpose, through /v1/responses (the API DSH uses):
+
+  1. fresh short prompt          (fresh-prefill path)
+  2. ~10k-token prompt           (chunked prefill, 8192-token chunks)
+  3. cached-prefix continuation  (extend path - the vllm#67083 gap)
+  4. tool-call round trip        (glm47 parser)
+  5. 1x1 image request           (vision encoder)
+
+Usage:
+  oc -n <ns> get secret <key-secret> -o jsonpath='{.data.api-key}' | base64 -d > /tmp/glm54-api-key.txt
+  python3 warmup-paths.py --base-url https://<route> --key-file /tmp/glm54-api-key.txt
+
+Any step slower than --warn-seconds (default 120) is flagged as a possible
+lazy build: check hang-watcher captures and /jit-cache mtimes.
+'''
+import argparse
+import json
+import ssl
+import sys
+import time
+import urllib.request
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--base-url', default='https://glm-5-4-jdanek.apps.sndgpuasw.cat.mvbp-cloud.com')
+    ap.add_argument('--key-file', default='/tmp/glm54-api-key.txt')
+    ap.add_argument('--model', default='zai-org/GLM-5.4-FP8')
+    ap.add_argument('--timeout', type=int, default=240)
+    ap.add_argument('--warn-seconds', type=float, default=120)
+    args = ap.parse_args()
+
+    key = open(args.key_file).read().strip()
+    ctx = ssl.create_default_context()
+
+    def post(body):
+        body = dict(body)
+        body.setdefault('reasoning', {'effort': 'low'})
+        req = urllib.request.Request(
+            args.base_url + '/v1/responses',
+            data=json.dumps(body).encode(),
+            headers={'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json'})
+        t0 = time.time()
+        with urllib.request.urlopen(req, timeout=args.timeout, context=ctx) as r:
+            return json.loads(r.read()), time.time() - t0
+
+    def out_text(resp):
+        parts = []
+        for item in resp.get('output', []):
+            if item.get('type') == 'message':
+                parts.append(''.join(c.get('text', '') for c in item.get('content', [])
+                                     if c.get('type') == 'output_text'))
+        return ' '.join(parts).strip()
+
+    results = []
+
+    def step(name, fn):
+        print('== ' + name, flush=True)
+        try:
+            dt, extra = fn()
+            flag = '   <-- POSSIBLE LAZY BUILD' if dt > args.warn_seconds else ''
+            print('   %.1fs %s%s' % (dt, extra, flag), flush=True)
+            results.append((name, dt, True))
+        except Exception as e:
+            print('   FAILED: %s' % repr(e)[:200], flush=True)
+            results.append((name, None, False))
+
+    def s1():
+        r, dt = post({'model': args.model, 'max_output_tokens': 16,
+                      'input': 'Reply with the single word: ready.'})
+        return dt, 'out=%r' % out_text(r)[:40]
+
+    filler = '\n'.join('Record %05d: the quick brown fox jumps over the lazy dog while logging event %d.'
+                       % (i, i * 7919 % 104729) for i in range(500))
+    big = 'Read the records.\n' + filler + '\nReply with the single word: done.'
+
+    def s2():
+        r, dt = post({'model': args.model, 'max_output_tokens': 16, 'input': big})
+        u = r.get('usage', {}) or {}
+        return dt, 'input_tokens=%s out=%r' % (u.get('input_tokens'), out_text(r)[:30])
+
+    base = 'Here is a short log.\n' + '\n'.join('Line %d: nothing happens.' % i
+                                                for i in range(600)) + '\n'
+
+    def s3a():
+        r, dt = post({'model': args.model, 'max_output_tokens': 16,
+                      'input': base + 'Reply with the single word: stored.'})
+        return dt, 'primed out=%r' % out_text(r)[:20]
+
+    def s3b():
+        r, dt = post({'model': args.model, 'max_output_tokens': 16,
+                      'input': base + 'Now reply with the single word: continued.'})
+        u = r.get('usage', {}) or {}
+        det = u.get('input_tokens_details') or {}
+        return dt, 'input=%s cached=%s' % (u.get('input_tokens'), det.get('cached_tokens'))
+
+    tools = [{'type': 'function', 'name': 'get_weather',
+              'description': 'Get the current weather for a city',
+              'parameters': {'type': 'object',
+                             'properties': {'city': {'type': 'string'}},
+                             'required': ['city']}}]
+    fc = {}
+
+    def s4a():
+        r, dt = post({'model': args.model, 'tools': tools, 'max_output_tokens': 512,
+                      'input': 'What is the weather in Prague right now? Use the get_weather tool.'})
+        for item in r.get('output', []):
+            if item.get('type') == 'function_call':
+                fc['call_id'] = item.get('call_id') or item.get('id')
+                fc['name'] = item.get('name')
+                fc['arguments'] = item.get('arguments')
+        if 'call_id' not in fc:
+            raise RuntimeError('no function_call in output: %s' % str(r)[:200])
+        return dt, 'call=%s(%s)' % (fc['name'], fc['arguments'])
+
+    def s4b():
+        inp = [{'role': 'user',
+                'content': 'What is the weather in Prague right now? Use the get_weather tool.'},
+               {'type': 'function_call', 'call_id': fc['call_id'],
+                'name': fc['name'], 'arguments': fc['arguments']},
+               {'type': 'function_call_output', 'call_id': fc['call_id'],
+                'output': '{"temp_c": 3, "condition": "overcast"}'}]
+        r, dt = post({'model': args.model, 'tools': tools, 'input': inp,
+                      'max_output_tokens': 256})
+        return dt, 'out=%r' % out_text(r)[:60]
+
+    png = ('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ'
+           'AAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==')
+
+    def s5():
+        r, dt = post({'model': args.model, 'max_output_tokens': 32,
+                      'input': [{'role': 'user', 'content': [
+                          {'type': 'input_text',
+                           'text': 'Reply with exactly one word: what color is this image?'},
+                          {'type': 'input_image',
+                           'image_url': 'data:image/png;base64,' + png}]}]})
+        return dt, 'out=%r' % out_text(r)[:40]
+
+    step('1. fresh short prompt', s1)
+    step('2. ~10k-token chunked prefill', s2)
+    step('3a. prime prefix (~2k tokens)', s3a)
+    step('3b. cached-prefix continuation', s3b)
+    step('4a. tool call', s4a)
+    step('4b. tool result', s4b)
+    step('5. vision (1x1 image)', s5)
+
+    ok = all(s[2] for s in results)
+    print('')
+    print('Summary: ' + ', '.join(
+        '%s=%s' % (n, ('%.1fs' % d) if d is not None else 'FAILED')
+        for n, d, _ in results))
+    sys.exit(0 if ok else 1)
+
+
+if __name__ == '__main__':
+    main()

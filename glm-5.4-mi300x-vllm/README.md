@@ -314,6 +314,64 @@ Background threads stream every shard into the OS page cache sequentially before
 
 Measurements: `benchmarks/glm-5.4-coldstart.json`.
 
+## Runtime JIT stalls (AITER lazy builds)
+
+A single request can stall the whole engine for minutes while AITER compiles
+a kernel module from source inside a TP worker. This happened on 2026-12-26:
+a 99%-cached turn triggered a 388.7 s first-use build of
+`module_gemm_a8w8_blockscale_cktile` (163 CK-Tile objects, 26,191 CPU-seconds
+of hipcc at ~69x parallelism, 128 MB `.so`); EngineCore logged `No available
+shared memory broadcast block found in 60 seconds` every minute while
+`/health` stayed 200, then everything recovered and the retry was fast. Full
+timeline and evidence: `deploy/RETROSPECTIVE-engine-stall-2026-12-26.md`.
+
+**Mechanism.** With `AITER_JIT_DIR` set, AITER imports JIT modules by bare
+name from that directory only; it never falls back to the ~140 prebuilt `.so`
+files shipped in the wheel (they do carry gfx942 marks). A missing or
+arch-mismatched `.so` triggers a full module rebuild on first use. The blob
+is module-level, not shape-keyed - one build covers every (M, N, K) - and the
+build is serialized across ranks by a file baton while the other 7 workers
+wait, so the engine serves nothing until it finishes. vLLM's startup warmup
+only covers fresh prompts, so the first **prefix-cache-hit** prefill is the
+classic trigger (vllm#67022 / #67083).
+
+**Prevention ladder:**
+
+1. Keep the `glm-5-4-jit-cache` PVC warm (default). The stall module is
+   built and persistent; do not clear the PVC unless the image or AITER
+   flags change.
+2. Run `deploy/warmup-paths.py` after boot (and before enabling video). It
+   exercises the paths startup warmup misses - fresh prefill, ~10k-token
+   chunked prefill, cached-prefix continuation, a tool round trip, and a
+   vision request - so any remaining lazy build happens before interactive
+   traffic. Steps slower than ~120 s are flagged.
+3. `AITER_BATON_TIMEOUT=7200` (in the manifest): a slow build must never
+   expire the build baton, which would serialize one rebuild per rank
+   (8 x ~6.5 min).
+4. For a fresh cluster with a cold PVC, pre-populate `AITER_JIT_DIR` before
+   serving, in order of preference:
+   - a one-time Job on the GPU node with the PVC mounted:
+     `AITER_JIT_DIR=/jit-cache/aiter/jit AITER_ROCM_ARCH=gfx942 python3 -m aiter.utility.pretune module_gemm_a8w8_blockscale_tune`
+     (tunes and rebuilds the module into the PVC; needs a GPU);
+   - seed the JIT dir from the wheel prebuilts
+     (`cp -an /usr/local/lib/python3.14/dist-packages/aiter/jit/*.so /jit-cache/aiter/jit/`),
+     after verifying in a maintenance window that the shipped binaries
+     satisfy this deployment's kernel-name dispatch (the shipped cktile
+     `.so` differs in size and instance count from a runtime-built one);
+   - if the base image ever stops shipping prebuilts, build aiter from
+     source with `PREBUILD_KERNELS=1`.
+5. Never wire engine liveness into a kubelet probe. Killing the pod
+   mid-build aborts the compile and leaves no `.so`, so the next request
+   rebuilds again - a compile-and-kill loop. `/health` is frontend-only by
+   design.
+
+**If a stall is suspected:** `deploy/hang-watcher.sh` (read-only) watches
+for the shm-broadcast stall signature and auto-captures py-spy stacks
+(native + fallback), per-thread state, the `/jit-cache` write burst, and
+metrics into `/tmp/forensics-<ts>/`. A burst of new files under
+`/jit-cache/aiter/jit/build/<module>/` identifies a lazy build at a glance;
+their absence means a different failure mode.
+
 ## What did not work
 
 Things that were tried on this deployment and did not deliver, with the
