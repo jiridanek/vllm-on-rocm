@@ -102,6 +102,8 @@ script.
 | `docs/lessons-from-qwen-3.8.md` | Qwen3.8 notes reviewed against GLM-5.4: the gaps found (estimator-off risk, alerting, warmup nonces, cache isolation) |
 | `docs/fragmentation-2026-12-26.md` | Memory-fragmentation measurements for the KFD wedge: buddyinfo, THP/shmem policy, page tables, IOMMU |
 | `docs/prefill-interference-2026-12-26.md` | Prefill-vs-decode starvation: the 28-min cold-prefix storm in the load review + a controlled probe (4.5x per-stream drop) |
+| `docs/load-scaling-evaluation-2026-12-26.md` | Evaluation of the vLLM-vs-llm-d load write-up: what holds, the corrections, and the unmeasured projections |
+| `todo/README.md` | Ranked mitigation backlog: one markdown per untested experiment |
 | `benchmarks/` | Raw benchmark JSON and methodology |
 
 ## Prerequisites
@@ -527,7 +529,8 @@ their absence means a different failure mode.
 
 Things that were tried on this deployment and did not deliver, with the
 observation that closed them. Items marked *open* have a cause that is
-suspected but not confirmed.
+suspected but not confirmed. Untested mitigation candidates are tracked in
+[`todo/`](todo/README.md).
 
 ### Serving and configuration
 
@@ -551,6 +554,34 @@ suspected but not confirmed.
 - **`quay.io` image pulls fail from this cluster.** Pulling the pinned
   digest fails with `ErrImagePull`; use the internal-registry mirror of
   the same digest.
+- **A from-source vllm-rs with only the vllm#69671 patch does not boot for
+  GLM-5.4.** It aborts with `the Rust frontend cannot serve multimodal input
+  for model ... (model_type glm_loop)`. The vendor build also carries the
+  three still-unmerged GLM-5.4 PR #77220 Rust hunks (the `glm5_next` renderer
+  selection, the spec alias and the multimodal gate); adding them makes the
+  from-source build serve vision. See `docs/vllm-rs-vendor-audit.md`.
+
+### Load and queueing
+
+- **Preemption is not what queued the 2026-12-26 load.** The 84-min review had
+  `num_preemptions_total = 0`; the 22:42-22:55Z storm had KV at 42-58% and no
+  preemptions (the 5 total date from 21:38, 21:52 and 22:18). Waiting rose to
+  15 while generation fell to 0.6-11 tok/s and prompt throughput spiked to
+  32k-52k tok/s; external prefix hit fell 99.7% -> 0-45%. That is cold-prefill
+  interference and queueing, not KV exhaustion - a larger KV pool, swap or
+  `--watermark` are not the fix (`docs/prefill-interference-2026-12-26.md`,
+  `docs/load-scaling-evaluation-2026-12-26.md`).
+- **`--max-num-batched-tokens 8192` does not keep decode from long prefills.**
+  The 0.34 scheduler schedules RUNNING first, and an in-progress chunked
+  prefill is itself a RUNNING request. A 61,078-token uncached prompt still
+  dropped a 128-token decode from 50.4 to 11.3 tok/s (4.5x); 3.29% of ITL
+  gaps in the 84-min review were >1 s (max 5 s). Chunking bounds work per
+  step, not step latency.
+- **Trace the queueing to the host prefix tier.** In both storms the
+  external prefix hit collapsed first (98.6% -> 10.9%; 99.7% -> 0-45%) while
+  the same 329K-token prefix read 328,576 cached tokens before and after.
+  The unfilled experiment is `todo/diagnose-host-tier-miss.md`; the host
+  tier is already at its 1024 GiB practical ceiling.
 
 ### Clients
 
@@ -576,6 +607,9 @@ suspected but not confirmed.
   DSH reads the reasoning field correctly (`delta.reasoning` on Chat
   Completions). Whether the model was trained to reason before tool calls,
   or whether the Rust frontend's tool parser discards it, is *open*.
+  **Re-check 2026-12-27:** DSH session `969e2428` records reasoning content
+  before tool calls after the from-source vllm-rs rebuild (`glm5_next`
+  renderer); the probe above predates that - re-run the direct probe.
 - **`compat.supportsReasoningEffort` is rejected on `openai-responses`.**
   DSH refuses a provider that combines them. That switch and
   `compat.maxTokensField` belong to `openai-completions` only.
@@ -611,33 +645,43 @@ suspected but not confirmed.
 
 ### Reliability
 
-- **The engine can hang on a long multi-step session.** On a 205K to 210K
-  token context with a high prefix-cache hit rate, the fifth step in a row
-  received no output for 300 seconds, and the client gave up with
-  `pi-ai stream idle timeout after 300000ms`. During the stall the vLLM log
-  repeated `No available shared memory broadcast block found in 60 seconds`
-  every minute. `/health` kept returning 200, because the frontend rather
-  than the engine answers it. The cause is *open*: the pod was restarted
-  before thread stacks could be captured. Worker CPU use is not a useful
-  signal, because an idle worker already runs at about 100% CPU.
+- **The shm_broadcast stall has two modes; only one is explained.** Mode A
+  (ccw2g, 13:03-13:10Z) was a first-use AITER lazy build: a request hit a new
+  cktile FP8 blockscale GEMM config, one rank compiled
+  `module_gemm_a8w8_blockscale_cktile` for 388.7 s while EngineCore blocked in
+  `collective_rpc`, and `No available shared memory broadcast block found in 60
+  seconds` repeated every minute. `/health` stayed 200 (frontend only), the
+  client timed out with `pi-ai stream idle timeout after 300000ms`, and the
+  retry after the build was fast. Evidence:
+  `deploy/RETROSPECTIVE-engine-stall-2026-12-26.md`. The `.so` is on the PVC
+  now, so this exact build cannot recur unless the cache or AITER flags
+  change. **Mode B** (z5bvv, 11:40-11:47Z) shows all 8 workers at ~200% CPU
+  with no `/jit-cache` writes and is *open*; candidates and the `--native`
+  stack capture are in `docs/stall-research-2026-12-26.md` and
+  `deploy/hang-watcher.sh`. An earlier note here about a 'fifth step in a
+  row' hang on a 205K-210K-token session was never tied to captured stacks,
+  and the retrospective's 'alleged second hang' (12:05-12:12Z) did not happen
+  on that pod (a CET/UTC mix-up).
 - **`oc port-forward` drops long requests.** Use the Route for prompts that
   run for minutes.
 
 ### Startup
 
-- **A 7-minute silent gap appeared in one boot.** On a restart that followed
-  the engine hang above, the workers logged nothing for about 411 seconds
-  between setting up the tensor-parallel and the expert-parallel
-  communicator groups. Earlier boots reached Ready in about 4 minutes in
-  total, so the gap is not routine. Weight loading (63 s) and the 1 TiB CPU
-  tier allocation (119 s) happened after it and are not the cause. The node
-  kernel log shows the previous pod's GPU queues being released 12 to 27
-  seconds into the gap. The cause is *open*: cleanup of the hung previous
-  pod, or a slow RCCL bootstrap, are the two candidates. `NCCL_DEBUG=INFO`
-  with `NCCL_DEBUG_SUBSYS=INIT,NET,ENV` on the next restart would help
-  distinguish them.
-- **`py-spy` and `gdb` are not in the image**, so a hung process cannot be
-  inspected with stack dumps as shipped.
+- **The 6-23 minute silent gap before `tp:0`/`ep:0` was not RCCL or cleanup
+  of the previous pod.** It is the KFD workqueue wedge (`openat("/dev/kfd")`
+  -> `kfd_create_process` -> `__flush_workqueue`), measured at 6m51s to 22m39s
+  across four episodes; a GPU reset did not release it, a node reboot did.
+  See "Boot stalls: KFD workqueue wedge" for the playbook. The old
+  cleanup/RCCL candidates are closed.
+- **Memory fragmentation was ruled out for the KFD wedge** (node2, 22:42-22:46Z):
+  order-10 blocks = 36,954 = 144.4 GiB = 98.5% of MemFree; `compact_*`
+  counters 0; no IOMMU group (so `iommu=pt` is irrelevant); THP anon
+  `[always]`, shmem THP `[never]`; Shmem 1.01x the 1024 GiB flag. Do not
+  retry `compact_memory`, `drop_caches` or an even larger KV-offload tier for
+  this; see `docs/fragmentation-2026-12-26.md`.
+- **`py-spy` and `gdb` are not in the image** - py-spy 0.4.4 was staged at
+  `/modelcache/bin/py-spy` (model PVC) and `deploy/capture-hang-forensics.sh`
+  uses it with `--native`; gdb is still absent.
 
 ### Not tried, or not worth doing
 
