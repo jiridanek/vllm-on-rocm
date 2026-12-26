@@ -17,6 +17,7 @@ LOG=/tmp/glm54-hang-watcher.log
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 CAPTURE="$SCRIPT_DIR/capture-hang-forensics.sh"
 START=$(date +%s)
+CAP_SECONDS=$(( ${WATCH_HOURS:-12} * 3600 ))
 LAST_TRIGGER=0
 FAILS=0
 echo "[$(date -Is)] watcher start (ns=$NS, capture=$CAPTURE)" >> "$LOG"
@@ -42,8 +43,8 @@ while true; do
     FORENSICS_DIR="/tmp/forensics-$TS" bash "$CAPTURE" "$NS" "$POD" >> "$LOG" 2>&1
     echo "[$(date -Is)] capture done -> /tmp/forensics-$TS" >> "$LOG"
   fi
-  if [ $((NOW - START)) -gt 43200 ]; then
-    echo "[$(date -Is)] 12h cap reached, exiting" >> "$LOG"
+  if [ $((NOW - START)) -gt "$CAP_SECONDS" ]; then
+    echo "[$(date -Is)] ${WATCH_HOURS:-12}h cap reached, exiting" >> "$LOG"
     exit 0
   fi
   sleep 60

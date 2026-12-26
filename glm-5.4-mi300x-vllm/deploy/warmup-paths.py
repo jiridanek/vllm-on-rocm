@@ -13,7 +13,9 @@ path to run on purpose, through /v1/responses (the API DSH uses):
                                   heuristic first reached cktile at M=304)
   3. cached-prefix continuation  (extend path - the vllm#67083 gap)
   4. tool-call round trip        (glm47 parser)
-  5. 1x1 image request           (vision encoder)
+  5. 1x1 image request           (vision encoder, minimum grid)
+  5b. 1024x1024 quadrant image   (larger mha_varlen tiles; crosses the
+                                  1,024-token MRoPE fused_q chunk boundary)
 
 Usage:
   oc -n <ns> get secret <key-secret> -o jsonpath='{.data.api-key}' | base64 -d > /tmp/glm54-api-key.txt
@@ -153,6 +155,35 @@ def main():
                            'image_url': 'data:image/png;base64,' + png}]}]})
         return dt, 'out=%r' % out_text(r)[:40]
 
+    def make_png(size=1024):
+        import base64
+        import struct
+        import zlib
+
+        def chunk(tag, data):
+            return (struct.pack('>I', len(data)) + tag + data
+                    + struct.pack('>I', zlib.crc32(tag + data) & 0xffffffff))
+
+        half = size // 2
+        top = b'\x00' + b'\xff\x00\x00' * half + b'\x00\xff\x00' * half
+        bot = b'\x00' + b'\x00\x00\xff' * half + b'\xff\xff\x00' * half
+        raw = top * half + bot * half
+        ihdr = struct.pack('>IIBBBBB', size, size, 8, 2, 0, 0, 0)
+        png = (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', ihdr)
+               + chunk(b'IDAT', zlib.compress(raw, 6)) + chunk(b'IEND', b''))
+        return base64.b64encode(png).decode()
+
+    big_png = make_png(1024)
+
+    def s5b():
+        r, dt = post({'model': args.model, 'max_output_tokens': 48,
+                      'input': [{'role': 'user', 'content': [
+                          {'type': 'input_text',
+                           'text': 'This image has four colored quadrants. Reply with the four colors in order: top-left, top-right, bottom-left, bottom-right.'},
+                          {'type': 'input_image',
+                           'image_url': 'data:image/png;base64,' + big_png}]}]})
+        return dt, 'out=%r' % out_text(r)[:80]
+
     step('1. fresh short prompt', s1)
     step('2. ~10k-token chunked prefill', s2)
     step('2b. ~400-token medium batch', s2b)
@@ -161,6 +192,7 @@ def main():
     step('4a. tool call', s4a)
     step('4b. tool result', s4b)
     step('5. vision (1x1 image)', s5)
+    step('5b. vision (1024x1024 quadrants)', s5b)
 
     ok = all(s[2] for s in results)
     print('')
