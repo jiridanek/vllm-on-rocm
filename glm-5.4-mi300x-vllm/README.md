@@ -85,6 +85,7 @@ script.
 | `docs/gfx942-notes.md` | Root-cause and workaround notes |
 | `docs/vllm-rs-vendor-audit.md` | vllm-rs vendor-binary supply-chain audit: the multimodal gates, PR #77220, from-source rebuild recipe |
 | `docs/load-review-2026-12-26.md` | 84-min load and log review: anomalies, latency histograms, cache/offload numbers, recommendations |
+| `docs/stall-research-2026-12-26.md` | Slack/Jira/upstream evidence for the stall candidates, reconciled with the forensics; live measurements |
 | `benchmarks/` | Raw benchmark JSON and methodology |
 
 ## Prerequisites
@@ -364,6 +365,15 @@ weight-load cycles on the 2 TiB host, 2 MiB hugepages fragment into 4 KiB
 pages, multiplying the IOMMU/GTT page-table entries KFD has to walk during
 teardown and init.
 
+The node currently runs `transparent_hugepage=always` (`[always] madvise
+never`, measured 2026-12-26); the AMD kernel team recommends `never` on MI300
+(kfdtest/khugepaged deadlocks, GPU-2619, Slack #accel-amd-kernel-team
+2025-12-10) - a candidate mitigation, not validated here. KFD eviction
+counters (`/sys/class/kfd/kfd/proc/<hostpid>/stats_*/evicted_ms`, node side)
+read 0 for all 8 workers on all 8 devices at idle (thr97); read them again
+if a runtime stall (Mode B) recurs. Details and commands:
+`docs/stall-research-2026-12-26.md`.
+
 Known gaps: the hang-watcher detects runtime stalls only
 (shm_broadcast signature); boot stalls need their own trigger - pod
 Running, log-line count frozen, and a D-state process on `/dev/kfd`.
@@ -434,6 +444,11 @@ of hipcc at ~69x parallelism, 128 MB `.so`); EngineCore logged `No available
 shared memory broadcast block found in 60 seconds` every minute while
 `/health` stayed 200, then everything recovered and the retry was fast. Full
 timeline and evidence: `deploy/RETROSPECTIVE-engine-stall-2026-12-26.md`.
+The same signature is RHAI-148096 on a different model (Qwen4Exp FP8, MI300X
+TP=4: runtime JIT of the QSA/rejection kernel set on the first long request,
+~5 min of shm_broadcast stalls, severity dependent on memory headroom) -
+see `docs/stall-research-2026-12-26.md` for the Slack/Jira evidence and its
+reconciliation with this deployment's forensics.
 
 **Mechanism.** With `AITER_JIT_DIR` set, AITER imports JIT modules by bare
 name from that directory only; it never falls back to the ~140 prebuilt `.so`
@@ -769,6 +784,17 @@ the tier over `/metrics` (`vllm:kv_offload_store_bytes`,
 `vllm:kv_offload_load_bytes`, `vllm:prompt_tokens_cached_by_source`). The
 node's 2.0 TiB RAM holds the 1 TiB prefaulted tier alongside the 705 GiB
 weight page cache with `MemoryPressure: False` (8 x 134.7 GiB worker RSS).
+
+**Host-memory footprint is 1.0x, not the reported 1.92x.** Upstream vllm#53042
+(vLLM 0.26.0, GB200) reports `--kv-offloading-size N` allocating 1.92xN as
+unreclaimable Shmem because PyTorch's CUDACachingHostAllocator rounds large
+pinned allocations to a power of two. PR #50094 (merged 2026-07-29) moved
+`CPUOffloadingSpec` onto the shared `SharedOffloadRegion` mmap and takes that
+allocator off the path; this image (0.34.1rc1.dev316) ships that code.
+Measured on 2026-12-26: Shmem 1,084,358,164 kB = 1034 GiB for the 1024 GiB
+flag (1.01x), 8 worker RSS 142.3-144.9 GiB (1095.6 GiB total), cgroup
+memory.current 1.936 TB with `max` unlimited. See
+`docs/stall-research-2026-12-26.md`.
 
 **The tier must be larger than the GPU pool.** The OnCompute store trigger
 writes every computed block to host RAM, so the CPU tier is an inclusive

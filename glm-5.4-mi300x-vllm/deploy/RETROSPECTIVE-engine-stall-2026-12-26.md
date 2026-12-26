@@ -166,3 +166,16 @@ pipeline variants). Seeding the wheel binary into AITER_JIT_DIR would trade
 a one-time 389 s build for runtime kernel-lookup failures. Fresh-cluster
 prebuild must use the runtime's own generator (pretune Job or
 PREBUILD_KERNELS=1 at image build), not the wheel binaries.
+
+## Addendum 4 (2026-12-26 late): external evidence
+
+Slack / Red Hat Jira / upstream research is collected in
+`docs/stall-research-2026-12-26.md`. It corroborates Mode A (RHAI-148096: the
+same runtime-JIT signature on MI300X, ~5 min shm_broadcast stalls) and
+supplies the candidate mechanisms for the still-open Mode B: KFD userptr queue
+eviction (rocm-systems #15955/#12528, CVE-2026-89811), RCCL lazy channel
+connect (vllm #48568, fix #48572 unmerged), Triton JIT/autotune. Slack has no
+report of this incident, or of GLM-5.4 on MI300X. Live measurements on thr97:
+KFD evicted_ms = 0 for all 8 workers x 8 devices at idle; THP = [always];
+Shmem 1.01 TiB for the 1024 GiB KV-offload flag = 1.01x, so upstream #53042's
+1.92x over-allocation does not apply after #50094.
