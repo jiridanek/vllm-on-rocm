@@ -307,7 +307,8 @@ queue evicted` at teardown time); the flush waits behind a work item that
 never completes. This is the true nature of the earlier "7-minute
 tp:0->ep:0 silent gap" - it was never RCCL. It can strike after graceful
 teardowns too (a 120 s grace did not avoid it), and its length varies
-(one episode self-recovered after ~7 min; another ran 16+ min with none).
+(observed: ~7 min self-recovery; 16+ min requiring a node reboot; ~17 min
+self-recovery). Budget rung 1 (wait) at 20+ minutes before escalating.
 
 Diagnosis playbook (all read-only, in the pod unless noted):
 
@@ -667,6 +668,35 @@ Rollback is `manifests/02-deployment-1m-fp8.yaml` (text-only, single request).
   acceptance may dip on image-heavy turns.
 - 256K needle retrieval at 10/50/90% positions passes in 49.5-59.7 s
   (`benchmarks/glm-5.4-vision-256k-pos*.json`).
+
+### Video input
+
+Enabled with `--limit-mm-per-prompt '{"image": 4, "video": 1}'` plus
+`--mm-processor-kwargs '{"videos_kwargs": {"max_image_tokens": 8192}}'`
+(validated 2026-12-26). The cap is mandatory: the processor's default
+`max_image_tokens` for video is 240,000 - a single long clip would eat a
+sixth of the GPU KV pool. With 8,192 tokens per video: a 60 s clip encodes
+to 7,712 prompt tokens (the budget spreads over frames - more frames means
+fewer tokens per frame), a 4 s testsrc clip to 1,073.
+
+**Protocol note:** video works through `/v1/chat/completions`
+(`{"type": "video_url", "video_url": {"url": "data:video/mp4;base64,..."}}`)
+only. The Rust frontend's `/v1/responses` has no video content part -
+`input_video` fails with a deserialize error. DSH/pi-ai video therefore
+requires the `openai-completions` API.
+
+**About fps: 2** (`processor_config.json`): this is the model's native
+temporal SAMPLING rate, not a limit on what you can send. Any input frame
+rate - including a 30 fps camera stream - is subsampled to 2 frames/s, then
+consecutive pairs merge into one temporal patch (`temporal_patch_size: 2`),
+i.e. the model sees one fused visual unit per second of video. The model
+was trained at this rate; raising fps via `videos_kwargs: {"fps": ...}` is
+technically accepted by the processor's `sample_frames(fps=...)` but is
+counterproductive: the fixed token budget spreads over more frames (less
+spatial detail each) and deviates from the training distribution. For UI /
+screen recordings 2 fps captures state changes; fast motion is missed by
+design. The countdown digits in a testsrc clip were read correctly across
+frames, so temporal understanding at 2 fps is real.
 
 ### Concurrency (`--max-num-seqs 8`)
 

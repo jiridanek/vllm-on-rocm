@@ -16,6 +16,9 @@ path to run on purpose, through /v1/responses (the API DSH uses):
   5. 1x1 image request           (vision encoder, minimum grid)
   5b. 1024x1024 quadrant image   (larger mha_varlen tiles; crosses the
                                   1,024-token MRoPE fused_q chunk boundary)
+  6. testsrc video via chat      (video decode + 2 fps sampling + temporal
+                                  patches; chat completions only - this
+                                  frontend has no video part on /v1/responses)
 
 Usage:
   oc -n <ns> get secret <key-secret> -o jsonpath='{.data.api-key}' | base64 -d > /tmp/glm54-api-key.txt
@@ -25,8 +28,11 @@ Any step slower than --warn-seconds (default 120) is flagged as a possible
 lazy build: check hang-watcher captures and /jit-cache mtimes.
 '''
 import argparse
+import base64
 import json
+import os
 import ssl
+import subprocess
 import sys
 import time
 import urllib.request
@@ -193,6 +199,34 @@ def main():
     step('4b. tool result', s4b)
     step('5. vision (1x1 image)', s5)
     step('5b. vision (1024x1024 quadrants)', s5b)
+
+    def s6():
+        path = '/tmp/warmup-testsrc.mp4'
+        if not os.path.exists(path):
+            try:
+                subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'lavfi',
+                                '-i', 'testsrc=d=4:s=448x448:r=2', '-pix_fmt', 'yuv420p', path],
+                               check=True, timeout=30)
+            except Exception:
+                return 0.0, 'ffmpeg unavailable - skipped'
+        vid = base64.b64encode(open(path, 'rb').read()).decode()
+        req = urllib.request.Request(
+            args.base_url + '/v1/chat/completions',
+            data=json.dumps({'model': args.model, 'max_tokens': 60,
+                             'reasoning_effort': 'low',
+                             'messages': [{'role': 'user', 'content': [
+                                 {'type': 'text', 'text': 'What pattern does this video show? A few words.'},
+                                 {'type': 'video_url', 'video_url': {'url': 'data:video/mp4;base64,' + vid}},
+                             ]}]}).encode(),
+            headers={'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json'})
+        t0 = time.time()
+        with urllib.request.urlopen(req, timeout=args.timeout, context=ctx) as r:
+            d = json.loads(r.read())
+        return time.time() - t0, 'prompt_tokens=%s out=%r' % (
+            d['usage'].get('prompt_tokens'),
+            (d['choices'][0]['message'].get('content') or '')[:60])
+
+    step('6. video (testsrc 4s)', s6)
 
     ok = all(s[2] for s in results)
     print('')
