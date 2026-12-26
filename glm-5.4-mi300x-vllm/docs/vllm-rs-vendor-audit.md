@@ -211,12 +211,48 @@ qwen2_5_vl→qwen2_vl (no GLM).
 - **Wait for the vendor `glm54` refresh** (tag is mutable; still
   `sha256:e9fdd248…` on 2026-12-26 20:50 UTC).
 
+## Red Hat internal context (Slack / GitLab / Jira / Sourcebot, 2026-12-26)
+
+- **No internal trace of glm_loop**: Sourcebot code search over the indexed
+  repos → 0 hits; GitLab `redhat/rhel-ai` mirrors of nm-vllm-ent (0.34 refs
+  alias list = only kimi_k31→kimi_k3; 0.35/main adds qwen aliases) → no GLM
+  alias, no `glm_loop` string; Slack and Jira → 0 for glm_loop / smg
+  multimodal / jpeg_turbo / CVE-2026-116095 / vllm 69671. **No GLM-5.4
+  ticket exists.** The alias is upstream work (PR #77220/#77252), not a
+  Red Hat patch.
+- Red Hat ships the Rust frontend by default since ~0.32 and **mandatory for
+  all accelerators** since ~0.31 (cheimes, #wg-aipcc-3_6-release 2026-10-13);
+  wheels are validated to contain `vllm/vllm-rs` (fondue !1321 RHAI-5374,
+  !2003/!2021/!2131). Internal pins: llm-multimodal 1.14.0 (0.34 refs) →
+  1.16.0 (0.35/main, smg f23bf08).
+- **But the Rust frontend Tech Preview was pulled from the RHAII 3.6 release
+  notes** (2026-12-16/17, #forum-rhaii-release) over FIPS non-compliance
+  (sha2/blake3 in vllm-rs) and "major gaps"; it still ships in the wheel
+  without advertising. FIPS validation is gating (RHAISTRAT-4675, in progress
+  2026-12-26; RHAIRFE-4059). RHOAI 3.7 opt-in plans: RHAISTRAT-4669 / 4671
+  (CUDA first; ROCm/Gaudi after; "engine-level parity (tool calling,
+  multimodal, spec-decode) stays RHAII scope").
+- Rust-frontend parity gaps reported internally: Responses 400s (vllm#76923,
+  image+developer message — robshaw: "this is a rust issue"); tool-empty-list
+  400 (#vllm-support, vllm#65547 python-only fix); coding-agent parity;
+  KServe flag crash-loop (RHAI-137373). #69671 is not in the internal mirror
+  yet.
+- GLM-5.3 reference deployment on MI300X (RHAI-147972, closed): vllm-rocm
+  v0.31.0+rhaiv.5, `--tokenizer-mode glm5_next`, `VLLM_USE_RUST_FRONTEND=1`.
+- CVE mirror: OSIM-131489 (closed 2026-10-25) — internal pins are above the
+  fix.
+- People: Rust frontend/FIPS — Will Eaton (weaton), Ben Browning (bbrownin),
+  Christian Heimes (cheimes), Tyler Smith (tysmith); RHAII vLLM — yfama,
+  selbi, takumar, dtrifiro; tool calling / Responses — tibrahim, yzong,
+  mayoub, robshaw.
+
 ## External research status
 
-- Verified: llm-multimodal wiring / CVE / PR states / history (research
-  subagent, ketch+gh, 2026-12-26).
-- Pending: GLM-5.4 staging-branch provenance (version strings, v0.36.0/0.37.0
-  timeline); Red Hat Slack / GitLab signal.
+- Verified 2026-12-26 via ketch/gh/glab/Slack/Jira/Sourcebot (4 research
+  subagents): llm-multimodal wiring, CVE, PR states, staging provenance,
+  Red Hat internal context (above).
+- Not verifiable: the vendor source commit d2bc78fe (private repo), a formal
+  "embargo" process, an OSV/GHSA ecosystem range for the CVE.
 
 ## References
 
