@@ -375,6 +375,20 @@ Treat the 512 GiB tier as enabled and harmless on this build; making Tier-2
 reloads actually pay (`--kv-cache-metrics`, the `lmcache` backend, larger
 tiers) is future work.
 
+### Frontend choice (Rust vs Python)
+
+A controlled A/B on a text-only variant of this config (`--language-model-only`,
+both arms identical except `VLLM_USE_RUST_FRONTEND`) found text serving
+equivalent within noise: TTFT ~0.75 s median on both, 8-way aggregate
+111-115 tok/s on both, forced tool calls and needle retrieval correct on both,
+`reasoning_effort` honored on both, and reasoning exposed under the `reasoning`
+key on both. Two differences matter: the Python frontend cannot load the full
+multimodal architecture at all (with or without `--limit-mm-per-prompt`, the
+`glm5next` processor raises), so the Rust frontend is the only path to vision
+and the one this manifest pins; and the Rust frontend logs that
+`--enable-auto-tool-choice` is ignored, while explicit `tool_choice` still
+works on both.
+
 ## Reduced-size fake checkpoints
 
 `fake-model/` contains a deterministic generator for two synthetic tiers:
