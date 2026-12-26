@@ -58,7 +58,31 @@ the 389-s step survive instead of tripping the 300-s default RPC timeout.
 - The alleged second hang (12:05-12:12Z) never happened on this pod: pod log shows
   normal traffic then; earlier notes confused CET/UTC.
 - Boot 7-min tp:0->ep:0 communicator gap: SOLVED - the same KFD workqueue
-  wedge described in Addendum 2; never was RCCL.
+  wedge described in Addendum 2; never was RCCL. Post-reboot boot:
+  tp:0 -> ep:0 in 0.7 s, model load 141.9 s - the fast path is real.
+
+## Addendum 3 (2026-12-26 evening): the vllm-rs swap failure and the vendor-rust lesson
+
+The surgical #69671 backport (vllm-rs built from upstream da11057e + the
+one-function patch) passed every protocol audit (byte-identical Python
+launcher vllm/v1/utils.py and vllm/v1/engine/core.py; matching CLI; the
+public GLM-5.4 PRs show no Rust changes) but crashed at boot:
+
+    the Rust frontend cannot serve multimodal input for model ...
+    (model_type glm_loop); pass --language-model-only, or
+    VLLM_USE_RUST_FRONTEND=0
+
+The vendor binary carries GLM-5.4 (glm_loop) multimodal renderer support
+in Rust that is NOT in upstream main and NOT in the public PR branches.
+Lesson: when replacing a vendor binary, audit the model-support
+registrations (renderer/multimodal registry by model_type), not just the
+IPC protocol surface. A pre-rollout check that parses the served model
+against the new binary's registry would have caught this.
+
+Path forward for the function_call_output fix: the glm54 image tag is
+vendor-refreshed ("run docker pull again if yours is older" - official
+recipe); a refresh rebased onto post-2026-12-25 upstream main carries
+#69671 natively. Interim mitigations: docs/dsh-pi-ai-notes.md.
 
 ## Addendum 2 (2026-12-26 evening): the KFD boot-stall wedge
 

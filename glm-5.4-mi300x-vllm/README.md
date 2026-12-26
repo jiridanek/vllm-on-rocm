@@ -341,6 +341,30 @@ Known gaps: the hang-watcher detects runtime stalls only
 (shm_broadcast signature); boot stalls need their own trigger - pod
 Running, log-line count frozen, and a D-state process on `/dev/kfd`.
 
+### Rollout/boot monitoring (researched 2026-12-26; ranked)
+
+1. **Probe topology**: startupProbe + liveness on `/health`; readiness on
+   `/health_generate?timeout_s=20` (generation readiness, v0.35+ PRs
+   #60505/#70361 - backport needed for this fork; returns 503 JSON with
+   `reason` distinguishing `engine_dead` vs `probe_timeout` (hung
+   collective) vs `sleeping`). Never use `/health_generate` for liveness.
+   gRPC probes (`--grpc-port`) give the same on the Rust frontend today.
+2. **`VLLM_ENGINE_READY_TIMEOUT_S=3600`** - already set; the default 600 s
+   is below this deployment's boot time. Also set
+   `--cpu-distributed-timeout-seconds` explicitly so a stuck rank reports
+   instead of sitting silent (Gloo default 1800 s).
+3. **`NCCL_DEBUG=INFO` + `NCCL_DEBUG_SUBSYS=INIT,NET,ENV`** - now live in
+   the manifest; AMD-sanctioned for init stalls.
+4. **Phase-aware watcher**: parse the known boot lines (Model loading took,
+   Allocating, tp:0/ep:0, Capturing CUDA graphs) and alarm on "no new
+   phase line for N minutes"; no off-the-shelf equivalent exists.
+5. **At next vendor rebase (v0.36+)**: `VLLM_STARTUP_TIMING_DIR` per-phase
+   per-rank JSON (`python -m vllm.tracing.startup_timing`), the
+   `Worker startup took ...` one-liner, and `vllm bench startup` to size
+   probe thresholds.
+6. **Zero-downtime rollouts**: llm-d's blue-green pattern (second
+   Deployment + Route weight split) is portable to raw manifests.
+
 ## Fast cold start
 
 Cold start has three independent layers; the recipe mitigates the first two.
@@ -501,11 +525,16 @@ suspected but not confirmed.
   predates the fix. The Python frontend and the Rust chat endpoint accept
   the same shape (verified here: 200). Because the history replays every
   turn, one such tool result blocks all subsequent turns of the session.
-  Fix: bump to a vllm-rs build with #69671. Interim: switch the DSH
-  provider to `api: openai-completions` (pi-ai's lift works; note pi#13424),
-  remove `image` from the provider's inputs (text-only tool results;
-  user-message images unaffected), or patch pi-ai to fall back to the lift
-  for gateways (pi discussion #9516). The stack serves `/v1/chat/completions`, `/v1/completions`,
+  Fix path: the upstream fix (vllm#69671) cannot be backported into this
+  image - the vendor vllm-rs carries private glm_loop multimodal renderer
+  support that upstream and the public GLM-5.4 PRs lack, so a rebuilt
+  binary rejects the model (verified 2026-12-26). Wait for the vendor
+  glm54 image refresh (mutable tag; a refresh past 2026-12-25 upstream
+  main carries #69671 natively). Interim: switch the DSH provider to
+  `api: openai-completions` (pi-ai's lift works; note pi#13424), remove
+  `image` from the provider's inputs (text-only tool results; user-message
+  images unaffected), or patch pi-ai to fall back to the lift for gateways
+  (pi discussion #9516). The stack serves `/v1/chat/completions`, `/v1/completions`,
   `/v1/responses`, `/v1/models`, `/health`, `/v1/metrics`; no embeddings
   (404) and no Anthropic-style `/v1/messages` (501), so
   `openai-completions` and `openai-responses` are the only pi-ai APIs that
