@@ -1,0 +1,92 @@
+# Retrospective: GLM-5.4 engine stall = AITER lazy JIT build (2026-12-26)
+
+## Symptom
+
+Random ~6-minute full-engine stalls on glm-5-4 (8x MI300X, TP8, FP8): zero tokens
+while /health stays 200; EngineCore logs 'No available shared memory broadcast
+block found in 60 seconds. This typically happens when some processes are hanging
+or doing some time-consuming work (e.g. compilation, weight/kv cache quantization).'
+every 60 s, then silent self-recovery. Client streams idle-timeout at 300 s and
+the immediate retry is fast.
+
+## Timeline (UTC; pod glm-5-4-8df89ff77-ccw2g, started 11:49:34Z)
+
+| Time | Event |
+| --- | --- |
+| ~11:40-11:47 | Previous pod (z5bvv) stalls; SIGKILLed mid-stall before forensics |
+| 11:59:20 | Single benign warning during boot graph capture |
+| 13:03:34 | Request resolves aiter fused_moe default-heuristic config (M=304, N=128, K=6144, E=256, topk=8, per_1x128) |
+| 13:03:40.7 | Worker TP4 starts building module_gemm_a8w8_blockscale_cktile (FileBaton; 7 peers wait) |
+| 13:04:41-13:09:42 | Six 60-s reader-warnings from EngineCore |
+| 13:10:09.4 | aiter logs 'finish build [...], cost 388.7s'; 128 MB .so installed; all 8 workers import it |
+| 13:10:10-21 | Three dropped client streams auto-aborted |
+| 13:10:30 | Retry (72,320 cached + 45 new tokens, 99.9% prefix hit) completes in ~12 s |
+
+## Root cause
+
+First-use, module-level lazy JIT build of aiter's CK-Tile FP8 blockscale GEMM blob
+(module_gemm_a8w8_blockscale_cktile). The module .so was absent from
+AITER_JIT_DIR=/jit-cache/aiter/jit because the previous pod's identical build was
+SIGKILLed before the atomic install. The blob generation covers the full CK-Tile
+candidate registry (not per-shape), so one build serves every (M,N,K).
+163 kernel objects, 26,191 CPU-seconds of hipcc at 68.8x average parallelism
+(peak 89), median 149 CPU-s per object -> 388.7 s wall; 652 files written to the
+PVC exactly spanning the stall (13:03:45-13:10:09). One rank builds under a
+FileBaton while 7 wait; EngineCore blocks reading worker responses
+(vllm MessageQueue._wait_until_readable, shm_broadcast.py:878 - the reader-side
+60-s warning) inside collective_rpc('execute_model').
+
+Shaping config: AITER_BYPASS_TUNE_CONFIG=1 routes MoE to default heuristics
+(into this GEMM family); VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=3600 (manifest) let
+the 389-s step survive instead of tripping the 300-s default RPC timeout.
+
+## Evidence
+
+- /jit-cache mtime burst: 320 .cpp + 160 .cuh + 163 .o + .so + ninja, 13:03:45-13:10:09Z.
+- .ninja_log: 164 tasks, 380.9 s wall, 26,191 CPU-s, avg concurrency 68.8, peak 89.
+- py-spy: EngineCore spins in spin_until_readable <- collective_rpc.wait_for_response;
+  idle workers spin in acquire_read (both confirmed live on pids 239/547).
+- /metrics: prompt_tokens_cached_by_source{host}=0 (CPU offload tier never used);
+  TTFT histogram carries exactly 3 requests in the 160-640 s bucket (the victims).
+
+## Ruled out
+
+- CPU KV-offload reload: host tier supplied 0 cached tokens; warm 410k-token reload ~3.4 s.
+- Frontend not draining: the blocked channel is EngineCore<->TP-workers (worker_response_mq);
+  the Rust frontend kept serving /health and access logs throughout.
+- Deadlock: self-recovery, the warning text itself names compilation, mtime evidence.
+- The alleged second hang (12:05-12:12Z) never happened on this pod: pod log shows
+  normal traffic then; earlier notes confused CET/UTC.
+- Boot 7-min tp:0->ep:0 communicator gap: separate phenomenon (no cache writes in
+  that window); still open.
+
+## Instrumentation gaps (now closed)
+
+- py-spy 0.4.4 staged at /modelcache/bin/py-spy (model PVC, survives pod restarts).
+- capture-hang-forensics.sh: py-spy dumps (2 rounds, 45 s apart), /jit-cache
+  write-burst snapshot (instant lazy-compile tell), rocm-smi, per-thread wchan.
+- hang-watcher.sh: polls the stall signature and auto-captures, read-only, 12-h cap.
+
+## Mitigations (ranked)
+
+1. Done by this incident: the module .so is built and persistent on the PVC; this
+   exact stall cannot recur for this module unless arch/flags change or cache is wiped.
+2. Prebuild at image build: PREBUILD_KERNELS=1 (setup.py) or
+   aiter/utility/pretune.py module_gemm_a8w8_blockscale_tune (live GPU), or compile
+   the module into the image (radiance recipe pattern).
+3. Boot warmup must include cached-prefix prefills, not only fresh prompts
+   (vllm#67083/#68022: extend-path kernels compile on the first cached-prefix hit).
+4. Consider AITER_BATON_TIMEOUT=7200 (AMD GLM recipe) so a slow build cannot
+   expire the baton and serialize 8 rebuilds.
+5. Keep AITER_JIT_DIR on the persistent volume and aiter flags identical across
+   rollouts (arch/flag changes invalidate the .so).
+
+## References
+
+- aiter v0.1.29.post1: jit/core.py build_module/mp_lock, csrc/ck_gemm_a8w8_blockscale/
+  gen_instances_cktile.py, docs/jit_cache.md; PR #1667 (AITER_BYPASS_TUNE_CONFIG),
+  issue #4788 (bypass restores correctness for GLM-FP8 tuned rows).
+- vllm #68022 / PR #67083 / PR #68116: prefix-cache-hit prefill JIT stall and
+  extend-path warmup; shm_broadcast.py:878 = reader-side warning site (v0.34.0).
+- AMD GLM-5.3 MI300X serving guide: 30-45 min cold JIT boot, AITER_BATON_TIMEOUT=7200,
+  stale-baton recovery (rm build/lock_<module> + module dir).
