@@ -314,6 +314,106 @@ Background threads stream every shard into the OS page cache sequentially before
 
 Measurements: `benchmarks/glm-5.4-coldstart.json`.
 
+## What did not work
+
+Things that were tried on this deployment and did not deliver, with the
+observation that closed them. Items marked *open* have a cause that is
+suspected but not confirmed.
+
+### Serving and configuration
+
+- **`--kv-offloading-size 512` gives no reload benefit.** The CPU tier
+  stores every computed block, so it acts as an inclusive mirror. At 512 GiB
+  (64 GiB per rank) it holds about 1.42M tokens, less than the 1,491,620-token
+  GPU pool, so there is no net spillover: an eviction probe's own fill
+  removed the target prefix from the CPU tier as well, and the warm re-send
+  recomputed fully (97.9 s versus 95.1 s cold). Use 1024 GiB; see
+  "CPU KV offloading" below.
+- **`--language-model-only` with the Rust frontend drops vision.** It must be
+  removed for image input. The Python frontend cannot load the multimodal
+  checkpoint at all: the `glm5next` processor raises
+  `GLM-5.3-Flash multimodal preprocessing requires the Rust frontend`, and
+  text-only serving on the Python frontend then needs `--language-model-only`.
+- **`--enable-auto-tool-choice` has no effect.** The Rust frontend logs that
+  the argument is ignored. Explicit `tool_choice` still works.
+- **A stale saved API key does not authenticate.** A DSH credential
+  reference held an older value than the live `thinkingcap-api-key` Secret.
+  Take the key from the current Secret.
+- **`quay.io` image pulls fail from this cluster.** Pulling the pinned
+  digest fails with `ErrImagePull`; use the internal-registry mirror of
+  the same digest.
+
+### Clients
+
+- **The router's default certificate is not trusted.** Clients that verify
+  certificates fail with `SELF_SIGNED_CERT_IN_CHAIN`, and `curl` needs `-k`.
+  Handing Node the router CA through `NODE_EXTRA_CA_CERTS` works only when
+  the server process is started with it; a profile reload does not pick it
+  up. The fix that held was a Let's Encrypt certificate on the Route; see
+  "Trusted TLS" above.
+- **Thinking is not shown for agent steps in DSH.** This is not a client or
+  protocol problem. GLM-5.4 emits no reasoning tokens before a tool call on
+  this deployment. A direct probe of the pod showed the same result on both
+  protocols:
+
+  | Protocol | Tools in request | Reasoning in the stream |
+  | --- | --- | --- |
+  | Chat Completions | no | yes at `high` and `max` effort |
+  | Chat Completions | yes | none at `high`, a little at `max` |
+  | Responses | no | yes at `high` effort |
+  | Responses | yes | none |
+
+  At `low` effort the model emits no reasoning at all, with or without tools.
+  DSH reads the reasoning field correctly (`delta.reasoning` on Chat
+  Completions). Whether the model was trained to reason before tool calls,
+  or whether the Rust frontend's tool parser discards it, is *open*.
+- **`compat.supportsReasoningEffort` is rejected on `openai-responses`.**
+  DSH refuses a provider that combines them. That switch and
+  `compat.maxTokensField` belong to `openai-completions` only.
+
+### Reliability
+
+- **The engine can hang on a long multi-step session.** On a 205K to 210K
+  token context with a high prefix-cache hit rate, the fifth step in a row
+  received no output for 300 seconds, and the client gave up with
+  `pi-ai stream idle timeout after 300000ms`. During the stall the vLLM log
+  repeated `No available shared memory broadcast block found in 60 seconds`
+  every minute. `/health` kept returning 200, because the frontend rather
+  than the engine answers it. The cause is *open*: the pod was restarted
+  before thread stacks could be captured. Worker CPU use is not a useful
+  signal, because an idle worker already runs at about 100% CPU.
+- **`oc port-forward` drops long requests.** Use the Route for prompts that
+  run for minutes.
+
+### Startup
+
+- **A 7-minute silent gap appeared in one boot.** On a restart that followed
+  the engine hang above, the workers logged nothing for about 411 seconds
+  between setting up the tensor-parallel and the expert-parallel
+  communicator groups. Earlier boots reached Ready in about 4 minutes in
+  total, so the gap is not routine. Weight loading (63 s) and the 1 TiB CPU
+  tier allocation (119 s) happened after it and are not the cause. The node
+  kernel log shows the previous pod's GPU queues being released 12 to 27
+  seconds into the gap. The cause is *open*: cleanup of the hung previous
+  pod, or a slow RCCL bootstrap, are the two candidates. `NCCL_DEBUG=INFO`
+  with `NCCL_DEBUG_SUBSYS=INIT,NET,ENV` on the next restart would help
+  distinguish them.
+- **`py-spy` and `gdb` are not in the image**, so a hung process cannot be
+  inspected with stack dumps as shipped.
+
+### Not tried, or not worth doing
+
+- **Video input (`"video": 1`) is not enabled.** The processor allows up
+  to 240,000 vision tokens per video, and startup profiling with chunked
+  prefill would build a 16,384-frame dummy clip. Cap the budget with
+  `--mm-processor-kwargs '{"videos_kwargs": {"max_image_tokens": 8192}}'`
+  before enabling it; that value is untested.
+- **The extensible KV cache stays disabled.** CPU offloading already gives
+  near-HBM reload latency with `--disable-extensible-kv-cache`, and enabling
+  it adds a layout requirement and startup risk for no measured gain.
+- **DP8+EP8 is slower than TP8** for single-stream decode and prefill; see
+  the measurements in Known limitations.
+
 ## Known limitations
 
 - **Image-specific:** the derived image is based on the exact
