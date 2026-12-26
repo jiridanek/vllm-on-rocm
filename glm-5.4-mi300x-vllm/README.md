@@ -440,25 +440,20 @@ suspected but not confirmed.
   `compat.maxTokensField` belong to `openai-completions` only.
 - **`/v1/responses` rejects images inside `function_call_output`** (seen
   as `400 function_call_output only supports text content parts; got part
-  type 'input_image'`). The OpenAI Responses schema types that `output` as
-  a string; pi-ai 1.10.0 (DSH's model layer) puts image parts there
-  whenever the provider declares `image` input, and because the history
-  replays every turn, one such tool result blocks all subsequent turns of
-  the session. Verdict: the pi-ai `openai-responses` adapter is at fault -
-  its own `openai-completions` adapter does the right thing (text in the
-  tool message, images as a following user message). vllm-rs is strict but
-  correct: it accepts a string or text-only parts array and rejects image
-  parts, with a precise error. Its chat endpoint is lenient and accepts
-  image parts in tool messages - both completions shapes returned 200 in
-  testing. Validated accepted Responses shape: text-only
-  `function_call_output` plus the image as a following user-message
-  `input_image` part. Mitigations, in order of preference: switch the DSH
-  provider to `api: openai-completions` (correct encoding, full vision;
-  re-add the completions-only compat fields), patch pi-ai's responses
-  adapter to emit the image as a following user message (needs a DSH
-  restart; worth upstreaming), or remove `image` from the provider's
-  declared inputs (text-only tool results; user-message images are
-  unaffected). The stack serves `/v1/chat/completions`, `/v1/completions`,
+  type 'input_image'`). The current official OpenAI Responses API accepts
+  `output` as a string or an array of `input_text`/`input_image`/
+  `input_file` parts, so pi-ai 1.10.0's encoding (image parts whenever the
+  provider declares `image` input) is the official one - vllm-rs rejecting
+  it is a confirmed upstream bug, fixed in vllm-project/vllm#69671 (merged
+  2026-12-25; backport wtdcode/vllm-backport#155); this image's vllm-rs
+  predates the fix. The Python frontend and the Rust chat endpoint accept
+  the same shape (verified here: 200). Because the history replays every
+  turn, one such tool result blocks all subsequent turns of the session.
+  Fix: bump to a vllm-rs build with #69671. Interim: switch the DSH
+  provider to `api: openai-completions` (pi-ai's lift works; note pi#13424),
+  remove `image` from the provider's inputs (text-only tool results;
+  user-message images unaffected), or patch pi-ai to fall back to the lift
+  for gateways (pi discussion #9516). The stack serves `/v1/chat/completions`, `/v1/completions`,
   `/v1/responses`, `/v1/models`, `/health`, `/v1/metrics`; no embeddings
   (404) and no Anthropic-style `/v1/messages` (501), so
   `openai-completions` and `openai-responses` are the only pi-ai APIs that

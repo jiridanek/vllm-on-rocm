@@ -55,20 +55,30 @@ if (images.length === 0 || !model.input.includes("image")) {
 // else: parts array incl. input_image -> function_call_output.output
 ```
 
-The OpenAI Responses schema types `function_call_output.output` as a
-**string**. vllm-rs (the Rust frontend serving /v1/responses) accepts a
-string or a text-only parts array and rejects image parts with the error
-above.
+The **current** official OpenAI Responses API accepts
+`function_call_output.output` as a string OR an array of `input_text` /
+`input_image` / `input_file` parts (multimodal tool outputs; see the API
+reference, the function-calling guide, and the openai-python SDK types
+below). pi-ai's encoding is therefore the official one - asserted
+deliberately by its own test (`openai-responses-tool-result-images.test.ts`).
+The vllm-rs Rust frontend rejects non-text parts - a **confirmed upstream
+bug**, not model-specific: any model on the Rust frontend is affected,
+while the Python frontend and the Rust Chat Completions tool path accept
+the same shape (both verified against this deployment too: 200).
 
-**Verdict.** The pi-ai `openai-responses` adapter is at fault: it passes a
-universal-format concept (image tool results, which e.g. Anthropic's API
-genuinely supports) into a text-only protocol field instead of
-downconverting. Its own `openai-completions` adapter does the right thing -
-text in the `tool` message, images as a **following user message**
-(`openai-completions.js`, `if (hasImages && model.input.includes("image"))`).
-vllm-rs is strict but correct, and its error message is precise. (Caveat:
-OpenAI's live API was not probed from here; per the published schema it
-would reject the array shape too.)
+**Verdict (corrected 2026-12-26 after upstream research; an earlier note
+blamed pi-ai based on the older string-only schema).** vllm-rs is at
+fault. Fixed upstream in vllm-project/vllm#69671 (merged 2026-12-25):
+the `function_call_output` arm now routes through the shared
+`convert_content_parts` lowering so `input_image` parts are accepted like
+message content. Backport with live GLM-5.3-Flash + vllm-rs validation:
+wtdcode/vllm-backport#155 (same one-function change). Related
+Python-frontend PRs: vllm#54786, #61340, #64961. This image's vllm-rs
+predates the fix. pi's own tracking: earendil-works/pi discussion #9516
+("tool-result images in function_call_output dropped by compatible
+gateways") asks for an official-form-vs-gateway-fallback switch; pi#13424
+documents the completions-lift drawback (models can read the "Attached
+image(s) from tool result:" user turn as the person speaking).
 
 **Validated request shapes (against this deployment):**
 
@@ -79,8 +89,13 @@ would reject the array shape too.)
 | /v1/chat/completions | tool message content parts incl. image_url | 200 (lenient) |
 | /v1/chat/completions | tool message string + image as a user message | 200 |
 
-**Mitigations (all unblock a poisoned session; pick one):**
+**Fix and mitigations (all unblock a poisoned session):**
 
+0. **The real fix: a vllm-rs carrying vllm#69671** - bump the base image
+   once a ROCm build includes the 2026-12-25 merge, or backport the
+   one-function patch (`into_text_content()` -> `convert_content_parts()`
+   in `rust/src/server/src/routes/openai/responses/convert.rs`) if the
+   image build ever compiles vllm-rs.
 1. **Switch the provider to `api: openai-completions`** - pi-ai then encodes
    image tool results correctly (text + following user-message image); full
    vision retained; profile hot-reloads. Re-add the completions-only compat
@@ -138,4 +153,25 @@ So of pi-ai's many adapters only `openai-completions` and
 - **2026-12-26 ~17:50 CET:** session `969e2428` (glm_loop multimodal
   investigation) hit the function_call_output 400 five times in a row after
   a tool returned an image; every subsequent turn of the session failed.
-  Root-caused the same day; see mitigations above.
+  Root-caused the same day; verdict corrected after upstream research:
+  vllm-rs bug, fixed upstream in vllm#69671 (merged 2026-12-25).
+
+## References (researched 2026-12-26)
+
+- OpenAI Responses API reference - `output: string or array of
+  ResponseInputTextContent or ResponseInputImageContent or
+  ResponseInputFileContent`:
+  https://developers.openai.com/api/reference/resources/responses
+- OpenAI function-calling guide - multimodal tool outputs:
+  https://developers.openai.com/api/docs/guides/function-calling
+- openai-python SDK type for the item:
+  https://github.com/openai/openai-python/blob/main/src/openai/types/responses/response_function_tool_call_output_item.py
+- Upstream vllm fix, MERGED 2026-12-25:
+  https://github.com/vllm-project/vllm/pull/69671
+- Backport PR with live GLM + vllm-rs validation:
+  https://github.com/wtdcode/vllm-backport/pull/155
+- Related Python-frontend PRs: vllm#54786, vllm#61340, vllm#64961
+- pi's own tracking: earendil-works/pi discussion #9516, issues #9518,
+  #13424 - https://github.com/earendil-works/pi/discussions/9516
+- OpenRouter accepts the same shape:
+  https://openrouter.ai/docs/api_reference/responses/tool-calling
