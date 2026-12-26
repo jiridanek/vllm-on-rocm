@@ -5,7 +5,9 @@ vLLM's startup warmup only covers fresh prompts. A prefix-cache-hit prefill
 takes the extend path and can be the first request to touch an AITER/CK-Tile
 module, which then compiles for minutes inside a TP worker (see
 deploy/RETROSPECTIVE-engine-stall-2026-12-26.md). This script forces each
-path to run on purpose, through /v1/responses (the API DSH uses):
+path to run on purpose, through /v1/responses (the API DSH uses).
+Each fresh-prompt step carries a per-run nonce, so a re-run exercises the
+fresh-prefill path again instead of the prefix cache (Qwen3.8 warmup lesson):
 
   1. fresh short prompt          (fresh-prefill path)
   2. ~10k-token prompt           (chunked prefill, 8192-token chunks)
@@ -36,6 +38,7 @@ import subprocess
 import sys
 import time
 import urllib.request
+import uuid
 
 
 def main():
@@ -49,6 +52,13 @@ def main():
 
     key = open(args.key_file).read().strip()
     ctx = ssl.create_default_context()
+
+    # A per-run nonce keeps the fresh-prompt steps out of the prefix cache, so a
+    # re-run warms the fresh-prefill path instead of the cached-extend path.
+    run = uuid.uuid4().hex[:8]
+
+    def fresh(text):
+        return '[warmup %s] %s' % (run, text)
 
     def post(body):
         body = dict(body)
@@ -84,28 +94,28 @@ def main():
 
     def s1():
         r, dt = post({'model': args.model, 'max_output_tokens': 16,
-                      'input': 'Reply with the single word: ready.'})
+                      'input': fresh('Reply with the single word: ready.')})
         return dt, 'out=%r' % out_text(r)[:40]
 
     filler = '\n'.join('Record %05d: the quick brown fox jumps over the lazy dog while logging event %d.'
                        % (i, i * 7919 % 104729) for i in range(500))
-    big = 'Read the records.\n' + filler + '\nReply with the single word: done.'
+    big = fresh('Read the records.\n' + filler + '\nReply with the single word: done.')
 
     def s2():
         r, dt = post({'model': args.model, 'max_output_tokens': 16, 'input': big})
         u = r.get('usage', {}) or {}
         return dt, 'input_tokens=%s out=%r' % (u.get('input_tokens'), out_text(r)[:30])
 
-    med = 'Read the records.\n' + '\n'.join('Note %03d: an event was recorded and archived.' % i
-                                            for i in range(60)) + '\nReply with the single word: done.'
+    med = fresh('Read the records.\n' + '\n'.join('Note %03d: an event was recorded and archived.' % i
+                                            for i in range(60)) + '\nReply with the single word: done.')
 
     def s2b():
         r, dt = post({'model': args.model, 'max_output_tokens': 16, 'input': med})
         u = r.get('usage', {}) or {}
         return dt, 'input_tokens=%s out=%r' % (u.get('input_tokens'), out_text(r)[:20])
 
-    base = 'Here is a short log.\n' + '\n'.join('Line %d: nothing happens.' % i
-                                                for i in range(600)) + '\n'
+    base = fresh('Here is a short log.\n' + '\n'.join('Line %d: nothing happens.' % i
+                                                for i in range(600)) + '\n')
 
     def s3a():
         r, dt = post({'model': args.model, 'max_output_tokens': 16,
@@ -128,7 +138,7 @@ def main():
 
     def s4a():
         r, dt = post({'model': args.model, 'tools': tools, 'max_output_tokens': 512,
-                      'input': 'What is the weather in Prague right now? Use the get_weather tool.'})
+                      'input': fresh('What is the weather in Prague right now? Use the get_weather tool.')})
         for item in r.get('output', []):
             if item.get('type') == 'function_call':
                 fc['call_id'] = item.get('call_id') or item.get('id')
@@ -140,7 +150,7 @@ def main():
 
     def s4b():
         inp = [{'role': 'user',
-                'content': 'What is the weather in Prague right now? Use the get_weather tool.'},
+                'content': fresh('What is the weather in Prague right now? Use the get_weather tool.')},
                {'type': 'function_call', 'call_id': fc['call_id'],
                 'name': fc['name'], 'arguments': fc['arguments']},
                {'type': 'function_call_output', 'call_id': fc['call_id'],
@@ -156,7 +166,7 @@ def main():
         r, dt = post({'model': args.model, 'max_output_tokens': 32,
                       'input': [{'role': 'user', 'content': [
                           {'type': 'input_text',
-                           'text': 'Reply with exactly one word: what color is this image?'},
+                           'text': fresh('Reply with exactly one word: what color is this image?')},
                           {'type': 'input_image',
                            'image_url': 'data:image/png;base64,' + png}]}]})
         return dt, 'out=%r' % out_text(r)[:40]
@@ -185,7 +195,7 @@ def main():
         r, dt = post({'model': args.model, 'max_output_tokens': 48,
                       'input': [{'role': 'user', 'content': [
                           {'type': 'input_text',
-                           'text': 'This image has four colored quadrants. Reply with the four colors in order: top-left, top-right, bottom-left, bottom-right.'},
+                           'text': fresh('This image has four colored quadrants. Reply with the four colors in order: top-left, top-right, bottom-left, bottom-right.')},
                           {'type': 'input_image',
                            'image_url': 'data:image/png;base64,' + big_png}]}]})
         return dt, 'out=%r' % out_text(r)[:80]
@@ -215,7 +225,7 @@ def main():
             data=json.dumps({'model': args.model, 'max_tokens': 60,
                              'reasoning_effort': 'low',
                              'messages': [{'role': 'user', 'content': [
-                                 {'type': 'text', 'text': 'What pattern does this video show? A few words.'},
+                                 {'type': 'text', 'text': fresh('What pattern does this video show? A few words.')},
                                  {'type': 'video_url', 'video_url': {'url': 'data:video/mp4;base64,' + vid}},
                              ]}]}).encode(),
             headers={'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json'})

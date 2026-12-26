@@ -1,0 +1,63 @@
+# Monitoring for glm-5-4: scrape vLLM /metrics + outage/restart alerts.
+# Adapted from the Qwen3.8 deployment's 06-monitoring.yaml (deploy/thinkingcap):
+# its 2026-11-08 ROCr hang and 2026-11-09 preemption went unnoticed for 6-30 min
+# because nothing alerted. Requires user-workload monitoring (running on
+# sndgpuasw).
+#
+# Alerts:
+#   GLM54ScrapeDown       /metrics unreachable but the target is still registered
+#   GLM54TargetMissing    no ready pod behind the Service (crash/preemption/boot wedge)
+#   GLM54ProcessRestarted fresh vLLM process (crash-loop or an intended redeploy)
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: glm-5-4
+  namespace: jdanek
+  labels:
+    app: glm-5-4
+spec:
+  endpoints:
+    - interval: 10s
+      path: /metrics
+      port: http
+  namespaceSelector:
+    matchNames:
+      - jdanek
+  selector:
+    matchLabels:
+      app: glm-5-4
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: glm-5-4
+  namespace: jdanek
+  labels:
+    app: glm-5-4
+spec:
+  groups:
+    - name: glm-5-4.availability
+      rules:
+        - alert: GLM54ScrapeDown
+          expr: up{namespace="jdanek", service="glm-5-4"} == 0
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: "glm-5-4 /metrics scrape failing for 2m"
+            description: "Prometheus cannot scrape the vLLM metrics; the pod may be wedged (cf. the AITER JIT stall and the KFD boot wedge)."
+        - alert: GLM54TargetMissing
+          expr: absent(up{namespace="jdanek", service="glm-5-4"})
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "glm-5-4 scrape target absent for 2m"
+            description: "No ready glm-5-4 pod behind the Service - crash, preemption, or a boot stall."
+        - alert: GLM54ProcessRestarted
+          expr: time() - process_start_time_seconds{namespace="jdanek", service="glm-5-4"} < 180
+          labels:
+            severity: warning
+          annotations:
+            summary: "glm-5-4 vLLM process started within the last 3 minutes"
+            description: "Fresh process: restart after crash, or an intended redeploy."

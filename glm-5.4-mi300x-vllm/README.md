@@ -73,6 +73,7 @@ script.
 | `manifests/03-service.yaml` | ClusterIP Service on port 8000 |
 | `manifests/04-route.yaml` | Edge Route with a 1-hour (3600 s) HAProxy timeout |
 | `manifests/06-tls-letsencrypt.yaml` | cert-manager ACME Issuer, Certificate and router Secret RBAC for a trusted Let's Encrypt Route certificate |
+| `manifests/07-monitoring.yaml` | ServiceMonitor + PrometheusRule: scrape-down, target-missing, process-restarted alerts (adapted from the Qwen3.8 deployment) |
 | `manifests/05-patch-configmap.yaml` | Legacy native-patch ConfigMap (fallback only) |
 | `patches/apply_gfx942_patches.py` | Fallback native/AITER/Triton patch set |
 | `patches/apply_gfx942_cpp_patches.py` | Minimal patches for the derived image |
@@ -86,6 +87,7 @@ script.
 | `docs/vllm-rs-vendor-audit.md` | vllm-rs vendor-binary supply-chain audit: the multimodal gates, PR #77220, from-source rebuild recipe |
 | `docs/load-review-2026-12-26.md` | 84-min load and log review: anomalies, latency histograms, cache/offload numbers, recommendations |
 | `docs/stall-research-2026-12-26.md` | Slack/Jira/upstream evidence for the stall candidates, reconciled with the forensics; live measurements |
+| `docs/lessons-from-qwen-3.8.md` | Qwen3.8 notes reviewed against GLM-5.4: the gaps found (estimator-off risk, alerting, warmup nonces, cache isolation) |
 | `benchmarks/` | Raw benchmark JSON and methodology |
 
 ## Prerequisites
@@ -680,6 +682,17 @@ The image is pinned to
 `quay.io/jdanek/vllm-glm54-gfx942@sha256:faf6be4f46f416427f172a3d30ee7a3edecf1c678d3b13871f96f824037d9d3d`.
 This path is newer than the BF16 KV 262K recipe; validate it for your workload
 before production use.
+
+**Memory-headroom risk: the CUDA-graph estimator is off.** Both 1M manifests
+set `VLLM_MEMORY_PROFILER_ESTIMATE_CUDAGRAPHS=0` (vLLM default 1); every worker
+warns at boot that CUDA-graph memory is then not accounted for in the KV-cache
+allocation. The Qwen3.8 deployment took the same +16% KV arm and revoked it
+after two runtime-JIT bursts turned into `HSA_STATUS_ERROR_OUT_OF_RESOURCES`
+engine deaths (`deploy/thinkingcap/BENCHMARK-RUN-LOG.md` E4; RHAI-148096 has
+the same memory-headroom dependence). GLM-5.4 has not been re-tested with the
+estimator on. Until it is, treat the flag as a known risk: if an HSA OOR plus
+~5 min shm_broadcast stalls appears after a runtime JIT, drop the env or
+lower `--gpu-memory-utilization`. See `docs/lessons-from-qwen-3.8.md`.
 
 **Image reproducibility note (2026-12-26).** The 256K manifests
 (`02-deployment.yaml`, `02-deployment-256k.yaml`) pin the pre-FNUZ image

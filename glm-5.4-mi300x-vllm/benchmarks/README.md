@@ -85,6 +85,23 @@ full attention) and the LoopLM dual-pass KV state. The 256K test targets a
   the warmup fills the cache and the measured runs only pay decode).
 - Benchmarks run through `oc port-forward` to avoid Route/HAProxy timeouts.
 
+## Measurement-protocol notes (from the Qwen3.8 deployment)
+
+- Cache usage fields differ by API: `/v1/responses` reports
+  `input_tokens_details.cached_tokens` (the warmup's cached-prefix step showed
+  4544), while chat-completions `usage` on this build has no cached field.
+  The engine's `Prefix cache hit rate: N%` log line is a lifetime average -
+  take a delta around the run; for per-tier accounting read
+  `vllm:prefix_cache_hits_total` / `vllm:prefix_cache_queries_total` and
+  `vllm:prompt_tokens_cached_by_source_total{source=...}`.
+- Never load-test or benchmark a pod that is not Ready; gate on a real
+  `/health` 200.
+- Report p50 and p95 (not only the median) and name the batching regime with
+  every number.
+- Report both the cached (production-like) and the uncached (worst-case)
+  number; nonce prefixes measure the worst case. `--reuse-prefix` is the
+  warm/cached mode.
+
 ## Reproduce
 
 ```bash
