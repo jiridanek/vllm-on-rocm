@@ -1,0 +1,64 @@
+# Trusted TLS for the GLM-5.4 Route: a Let's Encrypt certificate issued by
+# cert-manager over ACME HTTP-01 and referenced by the Route's
+# spec.tls.externalCertificate (no inline PEM).
+#
+# Prerequisites: the cert-manager Operator for Red Hat OpenShift is
+# installed, and the RouteExternalCertificate feature gate is enabled.
+# Replace the namespace, host and email placeholders first.
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: glm-5-4-le-issuer
+  namespace: glm-5-4
+spec:
+  acme:
+    email: you@example.com
+    server: https://acme-v02.api.letsencrypt.org/directory
+    privateKeySecretRef:
+      name: glm-5-4-le-issuer-key
+    solvers:
+      - http01:
+          ingress:
+            class: openshift-default
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: glm-5-4-crt
+  namespace: glm-5-4
+spec:
+  dnsNames:
+    - glm-5-4.apps.example.com
+  issuerRef:
+    kind: Issuer
+    name: glm-5-4-le-issuer
+  secretName: glm-5-4-cert-secret
+  usages:
+    - server auth
+---
+# The router service account may read only this Secret; OpenShift rejects
+# the externalCertificate field without these permissions.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: glm-5-4-cert-secret-reader
+  namespace: glm-5-4
+rules:
+  - apiGroups: [""]
+    resourceNames: ["glm-5-4-cert-secret"]
+    resources: ["secrets"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: glm-5-4-cert-secret-reader-binding
+  namespace: glm-5-4
+subjects:
+  - kind: ServiceAccount
+    name: router
+    namespace: openshift-ingress
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: glm-5-4-cert-secret-reader

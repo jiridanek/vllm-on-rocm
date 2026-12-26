@@ -72,6 +72,7 @@ script.
 | `manifests/02-deployment.yaml` | Optimized vLLM Deployment |
 | `manifests/03-service.yaml` | ClusterIP Service on port 8000 |
 | `manifests/04-route.yaml` | Edge Route with a 30-minute HAProxy timeout |
+| `manifests/06-tls-letsencrypt.yaml` | cert-manager ACME Issuer, Certificate and router Secret RBAC for a trusted Let's Encrypt Route certificate |
 | `manifests/05-patch-configmap.yaml` | Legacy native-patch ConfigMap (fallback only) |
 | `patches/apply_gfx942_patches.py` | Fallback native/AITER/Triton patch set |
 | `patches/apply_gfx942_cpp_patches.py` | Minimal patches for the derived image |
@@ -180,7 +181,7 @@ HOST=$(oc get route glm-5-4 -n glm-5-4 -o jsonpath='{.spec.host}')
 API_KEY=$(oc get secret glm-5-4-api-key -n glm-5-4 \
   -o jsonpath='{.data.api-key}' | base64 -d)
 
-curl -k "https://$HOST/health"
+curl -k "https://$HOST/health"   # drop -k after the Let's Encrypt TLS setup
 curl -k -H "Authorization: Bearer $API_KEY" "https://$HOST/v1/models"
 
 # Port-forward avoids Route timeouts on long prompts.
@@ -202,6 +203,57 @@ VLLM_API_KEY="$API_KEY" python3 tests/bench_openai.py \
 
 Without an API key, `/v1/models` returns `401`; with the key it returns
 `200`.
+
+## Trusted TLS: Let's Encrypt via cert-manager
+
+The Route's default certificate is the cluster router's self-signed CA: `curl`
+needs `-k` and Node/Python clients fail with `SELF_SIGNED_CERT_IN_CHAIN`
+unless they are handed the router CA out of band. cert-manager issues a
+publicly trusted Let's Encrypt certificate over ACME HTTP-01 and the Route
+can reference the resulting Secret (`spec.tls.externalCertificate`) instead
+of inline PEM.
+
+```bash
+# Edit the namespace, host, and email placeholders in the manifest first.
+oc apply -f manifests/06-tls-letsencrypt.yaml
+oc -n glm-5-4 wait certificate/glm-5-4-crt \
+  --for=condition=Ready --timeout=300s
+oc -n glm-5-4 patch route glm-5-4 --type=merge -p \
+  '{"spec":{"tls":{"externalCertificate":{"name":"glm-5-4-cert-secret"}}}}'
+```
+
+The manifest holds four objects:
+
+- an ACME `Issuer` (Let's Encrypt production; the HTTP-01 solver runs on the
+  `openshift-default` ingress class, its temporary route answering
+  `/.well-known/acme-challenge/<token>` on the same host);
+- a `Certificate` for the Route host with `secretName: glm-5-4-cert-secret`;
+- a `Role` and `RoleBinding` letting only the router service account
+  (`openshift-ingress/router`) read that one Secret. OpenShift rejects the
+  `externalCertificate` field without it: "router serviceaccount does not
+  have permission to get this secret".
+
+`spec.tls.externalCertificate` requires the `RouteExternalCertificate`
+feature gate (Tech Preview; enabled on this cluster, where the GLM-5.3
+routes use the same field).
+
+Verify with no `-k`:
+
+```bash
+curl -sS -o /dev/null -w '%{http_code}\n' "https://$HOST/health"
+echo | openssl s_client -connect "$HOST:443" -servername "$HOST" 2>/dev/null \
+  | openssl x509 -noout -issuer -dates
+# issuer=... O=Let's Encrypt ...; notAfter 90 days out
+```
+
+cert-manager renews the Secret; because the Route references the Secret
+rather than inline PEM, no re-patch is needed after a renewal. On this
+cluster `glm-5-4-jdanek.apps.sndgpuasw.cat.mvbp-cloud.com` serves
+`issuer=Let's Encrypt` and Node's default trust store accepts it.
+
+Without Let's Encrypt, give clients the router CA instead
+(`NODE_EXTRA_CA_CERTS=<router-ca.pem>` for Node, `--cacert` for curl), or
+keep `curl -k` for manual checks.
 
 ## Operational guardrails
 
@@ -444,6 +496,8 @@ download model weights. Generated `artifacts/` are gitignored.
 - No API keys, kubeconfigs, or cluster credentials are stored in this repo.
 - Create the API key Secret out-of-band as shown above.
 - The Route uses edge TLS and the vLLM API key; `/health` remains
-  unauthenticated for probes.
+  unauthenticated for probes. The default router certificate is self-signed
+  (`curl -k`); see "Trusted TLS: Let's Encrypt via cert-manager" for a
+  publicly trusted certificate.
 - The download Job and Deployment reference public images and the public
   `zai-org/GLM-5.4` model repository.
