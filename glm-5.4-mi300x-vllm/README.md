@@ -462,7 +462,7 @@ suspected but not confirmed.
   `/v1/responses`, `/v1/models`, `/health`, `/v1/metrics`; no embeddings
   (404) and no Anthropic-style `/v1/messages` (501), so
   `openai-completions` and `openai-responses` are the only pi-ai APIs that
-  can drive it.
+  can drive it. Full integration notes: `docs/dsh-pi-ai-notes.md`.
 
 ### Reliability
 
