@@ -84,6 +84,7 @@ script.
 | `fake-model/` | Deterministic reduced-size checkpoint generator |
 | `docs/gfx942-notes.md` | Root-cause and workaround notes |
 | `docs/vllm-rs-vendor-audit.md` | vllm-rs vendor-binary supply-chain audit: the multimodal gates, PR #77220, from-source rebuild recipe |
+| `docs/load-review-2026-12-26.md` | 84-min load and log review: anomalies, latency histograms, cache/offload numbers, recommendations |
 | `benchmarks/` | Raw benchmark JSON and methodology |
 
 ## Prerequisites
