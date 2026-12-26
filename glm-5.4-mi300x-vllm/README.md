@@ -307,9 +307,19 @@ from the PREVIOUS pod (dmesg shows `amdgpu: Freeing queue vital buffer ...
 queue evicted` at teardown time); the flush waits behind a work item that
 never completes. This is the true nature of the earlier "7-minute
 tp:0->ep:0 silent gap" - it was never RCCL. It can strike after graceful
-teardowns too (a 120 s grace did not avoid it), and its length varies
-(observed: ~7 min self-recovery; 16+ min requiring a node reboot; ~17 min
-self-recovery). Budget rung 1 (wait) at 20+ minutes before escalating.
+teardowns too (a 120 s grace did not avoid it), and its length varies - and
+appears to creep upward across episodes (unverified):
+
+| boot | episode |
+| --- | --- |
+| ccw2g (after a SIGKILLed pod) | tp:0->ep:0 gap ~6m51s |
+| zpd7g | 16+ min, no recovery -> node reboot (cure) |
+| n8j6w (first boot after the reboot) | ~17m22s, self-recovered |
+| thr97 (next rollout) | 22m39s (20:41:46->21:04:25Z), then tp:0->ep:0 in 0.5 s |
+
+Budget rung 1 (wait) at 25+ minutes before escalating. The startupProbe
+budget (~61 min = initialDelay 60 s + failureThreshold 360 x 10 s) gives
+ample headroom.
 
 Diagnosis playbook (all read-only, in the pod unless noted):
 
@@ -328,8 +338,10 @@ Diagnosis playbook (all read-only, in the pod unless noted):
 
 Escalation ladder (validated 2026-12-26):
 
-1. **Wait ~10 min** - it sometimes self-recovers (one episode resolved
-   after ~7 min). Zero cost, bounded by the 60-min startupProbe budget.
+1. **Wait up to ~25 min** - every episode so far has self-resolved (7-23 min).
+   Do NOT bounce the pod: SIGKILL cannot cancel kernel workqueue work already
+   in flight; a restart just queues more teardown behind the same lock and
+   resets the boot clock.
 2. **GPU reset from the node** - per-card FLR
    (`for c in /sys/class/drm/card*/device; do echo 1 > $c/reset; done`)
    executed cleanly on all 8 MI300X and did **not** release the wedge:
@@ -338,6 +350,18 @@ Escalation ladder (validated 2026-12-26):
 3. **Node reboot** - reliable, the only observed cure. After reboot the
    pod boots clean (fresh KFD state) on the ~4-5 min fast path (63 s warm
    weight load + ~2 min CPU-tier allocation + capture), not the gap.
+
+Before escalating, check whether KFD is draining (read-only): sample
+`/proc/meminfo` (`MemFree`, `PageTables`, `Unevictable`) and
+`/sys/class/drm/card0/device/mem_info_vram_used` twice, 15 s apart, plus
+`ps -eLo pid,tid,stat,pcpu,wchan:36,comm` for D-state threads. Moving
+counters -> the drain is in progress; keep waiting. Flat for 60 s with the
+threads in `D` at 0% CPU -> likely a true KFD deadlock -> node reboot.
+
+Hypothesis for the creep (untested): after repeated 1 TiB prefault + 705 GiB
+weight-load cycles on the 2 TiB host, 2 MiB hugepages fragment into 4 KiB
+pages, multiplying the IOMMU/GTT page-table entries KFD has to walk during
+teardown and init.
 
 Known gaps: the hang-watcher detects runtime stalls only
 (shm_broadcast signature); boot stalls need their own trigger - pod

@@ -20,14 +20,14 @@ START=$(date +%s)
 CAP_SECONDS=$(( ${WATCH_HOURS:-12} * 3600 ))
 LAST_TRIGGER=0
 FAILS=0
-echo "[$(date -Is)] watcher start (ns=$NS, capture=$CAPTURE)" >> "$LOG"
+echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] watcher start (ns=$NS, capture=$CAPTURE)" >> "$LOG"
 while true; do
   POD=$(oc -n "$NS" get pod -l app=glm-5-4 -o jsonpath='{.items[0].metadata.name}' 2>>"$LOG")
   if [ -z "${POD:-}" ]; then
     FAILS=$((FAILS+1))
-    echo "[$(date -Is)] pod lookup failed ($FAILS)" >> "$LOG"
+    echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] pod lookup failed ($FAILS)" >> "$LOG"
     if [ "$FAILS" -ge 5 ]; then
-      echo "[$(date -Is)] exit: oc/pod unavailable" >> "$LOG"
+      echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] exit: oc/pod unavailable" >> "$LOG"
       exit 1
     fi
     sleep 60
@@ -39,12 +39,12 @@ while true; do
   if [ "${C:-0}" -ge 1 ] && [ $((NOW - LAST_TRIGGER)) -gt 900 ]; then
     LAST_TRIGGER=$NOW
     TS=$(date -u +%Y%m%dT%H%M%SZ)
-    echo "[$(date -Is)] STALL signature detected (count=$C, pod=$POD) -> capturing $TS" >> "$LOG"
+    echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] STALL signature detected (count=$C, pod=$POD) -> capturing $TS" >> "$LOG"
     FORENSICS_DIR="/tmp/forensics-$TS" bash "$CAPTURE" "$NS" "$POD" >> "$LOG" 2>&1
-    echo "[$(date -Is)] capture done -> /tmp/forensics-$TS" >> "$LOG"
+    echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] capture done -> /tmp/forensics-$TS" >> "$LOG"
   fi
   if [ $((NOW - START)) -gt "$CAP_SECONDS" ]; then
-    echo "[$(date -Is)] ${WATCH_HOURS:-12}h cap reached, exiting" >> "$LOG"
+    echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] ${WATCH_HOURS:-12}h cap reached, exiting" >> "$LOG"
     exit 0
   fi
   sleep 60
