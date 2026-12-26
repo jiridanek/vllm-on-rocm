@@ -90,3 +90,37 @@ the 389-s step survive instead of tripping the 300-s default RPC timeout.
   extend-path warmup; shm_broadcast.py:878 = reader-side warning site (v0.34.0).
 - AMD GLM-5.3 MI300X serving guide: 30-45 min cold JIT boot, AITER_BATON_TIMEOUT=7200,
   stale-baton recovery (rm build/lock_<module> + module dir).
+
+## Post-script (2026-12-26): two distinct stall modes
+
+The build-dir birth time (13:03:40.743 UTC, immutable) proves the earlier
+z5bvv stall never created an aiter build directory, and FileBaton.wait()
+sleep-polls (0.2 s) rather than spinning - so the record holds two distinct
+failure modes:
+
+| Dimension | Mode A (ccw2g, 13:03-13:10 UTC) | Mode B (z5bvv, 11:40-11:47 UTC) |
+| --- | --- | --- |
+| PVC trace | 652 files + 128 MB .so created | zero /jit-cache births Dec 25 23:36 - Dec 26 13:03 |
+| Worker CPU | 1 builder + 7 sleeping FileBaton waiters | all 8 workers ~200% CPU |
+| Cause | confirmed: first-use cktile build (AITER_JIT_DIR shadows the wheel's prebuilts) | open: lockstep native spin - suspects: custom Lamport all-reduce polling, RCCL, hipStreamSynchronize active-wait on a wedged kernel, CPU-offload worker contention |
+| Status | resolved on this PVC | watcher-armed; py-spy --native validated |
+
+Mode B notes:
+
+- The host=0 offload metric only exonerates the CPU tier for Mode A.
+- Mode B's spin is almost certainly in native frames; plain py-spy dumps
+  would stop at the same generic Python C-extension boundary. `--native`
+  was validated in-container (unwinds through libhsa-runtime64.so and
+  libamdhip64.so), and capture-hang-forensics.sh runs it with a plain
+  fallback.
+- If Mode B recurs, the watcher's native stacks are the decisive artifact.
+
+Wheel-seeding verdict (checked 2026-12-26): the wheel's cktile .so (172
+instance names, dual-arch) and the runtime-built one (403 names) are
+different registries - 351 names in the runtime build are absent from the
+wheel, including the large-tile 128x128x128...16x16x64 variants the dispatch
+can select, while the wheel carries 120 names ours lacks (16x16x128
+pipeline variants). Seeding the wheel binary into AITER_JIT_DIR would trade
+a one-time 389 s build for runtime kernel-lookup failures. Fresh-cluster
+prebuild must use the runtime's own generator (pretune Job or
+PREBUILD_KERNELS=1 at image build), not the wheel binaries.

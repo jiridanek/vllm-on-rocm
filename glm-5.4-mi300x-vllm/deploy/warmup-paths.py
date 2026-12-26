@@ -9,6 +9,8 @@ path to run on purpose, through /v1/responses (the API DSH uses):
 
   1. fresh short prompt          (fresh-prefill path)
   2. ~10k-token prompt           (chunked prefill, 8192-token chunks)
+  2b. ~400-token prompt          (medium M band; the fused_moe 1stage
+                                  heuristic first reached cktile at M=304)
   3. cached-prefix continuation  (extend path - the vllm#67083 gap)
   4. tool-call round trip        (glm47 parser)
   5. 1x1 image request           (vision encoder)
@@ -86,6 +88,14 @@ def main():
         u = r.get('usage', {}) or {}
         return dt, 'input_tokens=%s out=%r' % (u.get('input_tokens'), out_text(r)[:30])
 
+    med = 'Read the records.\n' + '\n'.join('Note %03d: an event was recorded and archived.' % i
+                                            for i in range(60)) + '\nReply with the single word: done.'
+
+    def s2b():
+        r, dt = post({'model': args.model, 'max_output_tokens': 16, 'input': med})
+        u = r.get('usage', {}) or {}
+        return dt, 'input_tokens=%s out=%r' % (u.get('input_tokens'), out_text(r)[:20])
+
     base = 'Here is a short log.\n' + '\n'.join('Line %d: nothing happens.' % i
                                                 for i in range(600)) + '\n'
 
@@ -145,6 +155,7 @@ def main():
 
     step('1. fresh short prompt', s1)
     step('2. ~10k-token chunked prefill', s2)
+    step('2b. ~400-token medium batch', s2b)
     step('3a. prime prefix (~2k tokens)', s3a)
     step('3b. cached-prefix continuation', s3b)
     step('4a. tool call', s4a)

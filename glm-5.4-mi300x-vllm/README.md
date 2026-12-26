@@ -352,9 +352,10 @@ classic trigger (vllm#67022 / #67083).
    flags change.
 2. Run `deploy/warmup-paths.py` after boot (and before enabling video). It
    exercises the paths startup warmup misses - fresh prefill, ~10k-token
-   chunked prefill, cached-prefix continuation, a tool round trip, and a
-   vision request - so any remaining lazy build happens before interactive
-   traffic. Steps slower than ~120 s are flagged.
+   chunked prefill, a ~400-token medium batch (the fused_moe 1stage band
+   that first reached cktile at M=304), cached-prefix continuation, a tool
+   round trip, and a vision request - so any remaining lazy build happens
+   before interactive traffic. Steps slower than ~120 s are flagged.
 3. `AITER_BATON_TIMEOUT=7200` (in the manifest): a slow build must never
    expire the build baton, which would serialize one rebuild per rank
    (8 x ~6.5 min).
@@ -363,11 +364,13 @@ classic trigger (vllm#67022 / #67083).
    - a one-time Job on the GPU node with the PVC mounted:
      `AITER_JIT_DIR=/jit-cache/aiter/jit AITER_ROCM_ARCH=gfx942 python3 -m aiter.utility.pretune module_gemm_a8w8_blockscale_tune`
      (tunes and rebuilds the module into the PVC; needs a GPU);
-   - seed the JIT dir from the wheel prebuilts
-     (`cp -an /usr/local/lib/python3.14/dist-packages/aiter/jit/*.so /jit-cache/aiter/jit/`),
-     after verifying in a maintenance window that the shipped binaries
-     satisfy this deployment's kernel-name dispatch (the shipped cktile
-     `.so` differs in size and instance count from a runtime-built one);
+   - ~~seed the JIT dir from the wheel prebuilts~~ - **verified unsafe for
+     the cktile module** (checked 2026-12-26): the wheel binary (172
+     instance names, dual-arch) and the runtime-built one (403 names) are
+     different registries; 351 names present in the runtime build are
+     missing from the wheel, including the large-tile
+     `128x128x128...16x16x64` variants the dispatch can select, so seeding
+     would trade a one-time 389 s build for runtime kernel-lookup failures;
    - if the base image ever stops shipping prebuilts, build aiter from
      source with `PREBUILD_KERNELS=1`.
 5. Never wire engine liveness into a kubelet probe. Killing the pod
