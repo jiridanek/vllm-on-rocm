@@ -551,16 +551,16 @@ suspected but not confirmed.
   predates the fix. The Python frontend and the Rust chat endpoint accept
   the same shape (verified here: 200). Because the history replays every
   turn, one such tool result blocks all subsequent turns of the session.
-  Fix path: the upstream fix (vllm#69671) cannot be backported into this
-  image - the vendor vllm-rs carries private glm_loop multimodal renderer
-  support that upstream and the public GLM-5.4 PRs lack, so a rebuilt
-  binary rejects the model (verified 2026-12-26). Wait for the vendor
-  glm54 image refresh (mutable tag; a refresh past 2026-12-25 upstream
-  main carries #69671 natively). Interim: switch the DSH provider to
-  `api: openai-completions` (pi-ai's lift works; note pi#13424), remove
-  `image` from the provider's inputs (text-only tool results; user-message
-  images unaffected), or patch pi-ai to fall back to the lift for gateways
-  (pi discussion #9516). The stack serves `/v1/chat/completions`, `/v1/completions`,
+  **Fixed 2026-12-26 by a from-source vllm-rs rebuild**: upstream
+  `da11057e` rust + the three Rust hunks of still-unmerged GLM-5.4 PR
+  vllm#77220 (`glm_loop`->`glm5_next` spec alias, the `glm_loop` renderer
+  selection, the `with_multimodal` gate) + the vllm#69671 `convert.rs`
+  patch. Deployed as image digest `95b8fe83...`; verified: the
+  `function_call_output`-with-`input_image` shape now returns 200, the
+  renderer resolves to `glm5_next` (was `hf`), and the 10-step warmup
+  passes (vision + video included). See `docs/vllm-rs-vendor-audit.md`.
+  (The same-shape checks on the Python frontend and the Rust chat endpoint
+  were already 200.) The stack serves `/v1/chat/completions`, `/v1/completions`,
   `/v1/responses`, `/v1/models`, `/health`, `/v1/metrics`; no embeddings
   (404) and no Anthropic-style `/v1/messages` (501), so
   `openai-completions` and `openai-responses` are the only pi-ai APIs that

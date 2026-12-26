@@ -65,24 +65,30 @@ the 389-s step survive instead of tripping the 300-s default RPC timeout.
 
 The surgical #69671 backport (vllm-rs built from upstream da11057e + the
 one-function patch) passed every protocol audit (byte-identical Python
-launcher vllm/v1/utils.py and vllm/v1/engine/core.py; matching CLI; the
-public GLM-5.4 PRs show no Rust changes) but crashed at boot:
+launcher vllm/v1/utils.py and vllm/v1/engine/core.py; matching CLI) but
+crashed at boot:
 
     the Rust frontend cannot serve multimodal input for model ...
     (model_type glm_loop); pass --language-model-only, or
     VLLM_USE_RUST_FRONTEND=0
 
-The vendor binary carries GLM-5.4 (glm_loop) multimodal renderer support
-in Rust that is NOT in upstream main and NOT in the public PR branches.
+Cause (deeper audit: docs/vllm-rs-vendor-audit.md): multimodal support
+needs TWO gates which the still-unmerged GLM-5.4 PR vllm#77220 adds and
+the base lacks - a MODEL_TYPE_ALIASES entry ("glm_loop" -> "glm5_next")
+in rust/src/chat/src/multimodal/models.rs, and a renderer selected with
+multimodal=true for glm_loop (renderer/selection.rs GLM_LOOP_MODEL_TYPE
++ backend/hf.rs with_multimodal match). The vendor binary embeds the
+same public smg pin (f23bf08) - the only difference was these three
+Rust hunks. (An earlier check that the GLM PRs touch no Rust files was
+wrong: gh pr diff returned empty and was misread.)
+
 Lesson: when replacing a vendor binary, audit the model-support
 registrations (renderer/multimodal registry by model_type), not just the
-IPC protocol surface. A pre-rollout check that parses the served model
-against the new binary's registry would have caught this.
+IPC protocol surface.
 
-Path forward for the function_call_output fix: the glm54 image tag is
-vendor-refreshed ("run docker pull again if yours is older" - official
-recipe); a refresh rebased onto post-2026-12-25 upstream main carries
-#69671 natively. Interim mitigations: docs/dsh-pi-ai-notes.md.
+Resolution (2026-12-26 22:15Z): rebuilt vllm-rs with the three #77220
+hunks + #69671 -> digest 95b8fe83... -> deployed; renderer=glm5_next;
+function_call_output-with-image returns 200; warmup 10/10.
 
 ## Addendum 2 (2026-12-26 evening): the KFD boot-stall wedge
 

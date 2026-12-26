@@ -14,6 +14,18 @@ This document records what the vendor binary contains, where multimodal model
 support is wired, what the vendor patch is, and how to regain a from-source,
 patchable `vllm-rs` (which would also re-open the path to the vllm#69671 fix).
 
+## Outcome (2026-12-26 22:15Z): rebuilt from source, deployed, verified
+
+Applied the three PR #77220 Rust hunks + #69671 to the da11057e sparse
+checkout in the build pod -> `cargo build --release --bin vllm-rs` (29.6 s
+incremental) -> binary sha256 `3de927db...` (64,519,328 B) -> one layer
+appended on the running image -> digest `95b8fe83...` -> rollout (after the
+22m39s KFD boot wedge). Boot log now shows `model_type="glm_loop"
+renderer=glm5_next` (vendor was `hf`). Validation: `/v1/responses`
+`function_call_output` with `input_image` -> **200** (was 400); the 10-step
+warmup is green (incl. vision and the testsrc video); tool calls and
+cached-prefix paths unchanged.
+
 ## TL;DR
 
 - The vendor `vllm-rs` (image `vllm/vllm-openai-rocm:glm54`, version
