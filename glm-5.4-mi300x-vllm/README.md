@@ -83,6 +83,7 @@ script.
 | `tests/test_long_context_256k.py` | ~256K-token needle retrieval |
 | `fake-model/` | Deterministic reduced-size checkpoint generator |
 | `docs/gfx942-notes.md` | Root-cause and workaround notes |
+| `docs/vllm-rs-vendor-audit.md` | vllm-rs vendor-binary supply-chain audit: the multimodal gates, PR #77220, from-source rebuild recipe |
 | `benchmarks/` | Raw benchmark JSON and methodology |
 
 ## Prerequisites
