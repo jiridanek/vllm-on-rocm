@@ -72,8 +72,15 @@ full attention) and the LoopLM dual-pass KV state. The 256K test targets a
   MLA to decode gfx942's native `e4m3fnuz` and enables the 1M window.
 - MTP speculative decoding is enabled on both. Completion tokens include
   accepted draft tokens, so tok/s reflects the user-visible stream.
-- Prompts are unique per run to avoid prefix-cache hits. GLM-5.3 has prefix
-  caching enabled; GLM-5.4 does not.
+- Prompts are unique per run (`Run {i}:` prefix) to avoid prefix-cache hits
+  *within* an invocation. Prefix caching is enabled by default for GLM-5.4 too
+  (the running config dumps `enable_prefix_caching=True` - the earlier claim
+  that GLM-5.4 has it disabled was wrong). The `Run {i}:` labels repeat
+  across invocations, so the first run of a repeated benchmark can hit the
+  prefix left by the previous invocation: that is the 0.67 s TTFT in
+  `glm-5.4-final2-256k-decode-sustained.json` (same `Run 1:` prompt as the
+  earlier invocation, ~1 h prior on the same server). Add a per-invocation
+  nonce if you need truly cold prompts.
 - Benchmarks run through `oc port-forward` to avoid Route/HAProxy timeouts.
 
 ## Reproduce

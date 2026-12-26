@@ -662,6 +662,15 @@ The image is pinned to
 This path is newer than the BF16 KV 262K recipe; validate it for your workload
 before production use.
 
+**Image reproducibility note (2026-12-26).** The 256K manifests
+(`02-deployment.yaml`, `02-deployment-256k.yaml`) pin the pre-FNUZ image
+`quay.io/jdanek/vllm-glm54-gfx942@sha256:8bf5dc75...`. The current Dockerfile
+also runs `patches/apply_fp8_fnuz_patches.py`, so a rebuild yields
+`faf6be4f...` (the 1M FP8 / vision base) and, after the vllm-rs layer,
+`95b8fe83...`. The FNUZ patch is dormant for BF16 KV, so the 256K recipes
+keep working on their pinned image - but 8bf5dc75 is a frozen artifact; a
+build from the current Dockerfile does not reproduce its digest.
+
 ## Vision, concurrency, and CPU KV offloading
 
 `manifests/02-deployment-1m-fp8-vision.yaml` extends the 1M FP8-KV deployment
@@ -678,8 +687,10 @@ Rollback is `manifests/02-deployment-1m-fp8.yaml` (text-only, single request).
   serving, `glm47` tool-call and reasoning parsing, and both `reasoning_effort`
   interfaces (top-level and `chat_template_kwargs`) were revalidated through the
   Rust frontend.
-- The image is the same digest as the base manifest (`faf6be4f...`), referenced
-  through the cluster's internal registry (`vllm-glm54-gfx942-src`).
+- The vision manifest pins the internal-registry digest `95b8fe83...`: the
+  `faf6be4f...` image plus one appended layer holding the from-source rebuilt
+  `vllm-rs` (PR #77220 + vllm#69671; see docs/vllm-rs-vendor-audit.md); the
+  base manifests still reference `faf6be4f...` / `8bf5dc75...`.
 - Measured: KV pool 1,522,996 -> 1,491,494 tokens (-31,502, ~2%) after ViT
   weights and 4-image profiling; per-rank weight memory 98.53 GiB; boot unchanged
   (~142 s weight load, pod Ready in ~4 min).
