@@ -71,7 +71,7 @@ script.
 | `manifests/01-download-job.yaml` | Downloads `zai-org/GLM-5.4-FP8` into the PVC |
 | `manifests/02-deployment.yaml` | Optimized vLLM Deployment |
 | `manifests/03-service.yaml` | ClusterIP Service on port 8000 |
-| `manifests/04-route.yaml` | Edge Route with a 30-minute HAProxy timeout |
+| `manifests/04-route.yaml` | Edge Route with a 1-hour (3600 s) HAProxy timeout |
 | `manifests/06-tls-letsencrypt.yaml` | cert-manager ACME Issuer, Certificate and router Secret RBAC for a trusted Let's Encrypt Route certificate |
 | `manifests/05-patch-configmap.yaml` | Legacy native-patch ConfigMap (fallback only) |
 | `patches/apply_gfx942_patches.py` | Fallback native/AITER/Triton patch set |
@@ -258,8 +258,17 @@ keep `curl -k` for manual checks.
 ## Operational guardrails
 
 - **Route timeout:** GLM-5.4 can emit long reasoning chains. The Route sets
-  `haproxy.router.openshift.io/timeout: 30m`. For routine calls prefer
+  `haproxy.router.openshift.io/timeout: 3600s`. For routine calls prefer
   `stream: true` or `reasoning_effort: "low"`.
+- **Host memory guardrail:** the 1024 GiB tier commits ~1 TiB of host memory
+  (8 x 134.7 GiB worker RSS). Do not combine it with `limits.memory: 1Ti`
+  (the 256K manifests set that limit - the workers would be OOMKilled at
+  boot); the vision manifest sets no memory limit. 1024 GiB is the practical
+  ceiling on the 2 TiB node: ~1.08 TiB worker RSS leaves ~850 GiB for the
+  705 GiB weight page cache; 1536 GiB would evict it.
+- **Teardown grace:** the vision deployment sets
+  `terminationGracePeriodSeconds: 120` - unregistering 1 TiB of pinned host
+  memory across 8 ranks on a Recreate rollout can exceed the 30 s default.
 - **Pin the image digest:** the derived image contains patched Python and
   rebuilt extensions. A moving tag can change behavior after a reschedule.
 - **Pull from the cluster's internal registry:** `quay.io` is not reachable
@@ -425,20 +434,26 @@ the tier over `/metrics` (`vllm:kv_offload_store_bytes`,
 node's 2.0 TiB RAM holds the 1 TiB prefaulted tier alongside the 705 GiB
 weight page cache with `MemoryPressure: False` (8 x 134.7 GiB worker RSS).
 
-**The tier must be larger than the GPU pool.** At 512 GiB (64 GiB/rank, about
-1.31M tokens) the eviction probe's own fill (1.69M tokens against the
-1,491,620-token pool) LRU-evicted the first prompt from the CPU tier exactly
-as from GPU, so the warm re-send recomputed fully. At 1024 GiB (128 GiB/rank,
-about 2.6M tokens) the same probe:
+**The tier must be larger than the GPU pool.** The OnCompute store trigger
+writes every computed block to host RAM, so the CPU tier is an inclusive
+mirror: total distinct prefix retention is about `max(GPU pool, tier)` and the
+net spillover beyond the 1,491,620-token pool is `tier - pool`. At the measured
+387 kB per token cluster-wide (~48 kB/token/rank), the tier stores 8 per-rank
+replicas (this hybrid layout does not take the pure-MLA single-copy dedup
+path), so 512 GiB holds ~1.42M tokens (no net spillover: the eviction probe's
+own 1.69M-token fill LRU-evicted the first prompt from the CPU tier exactly as
+from GPU) and 1024 GiB holds ~2.84M tokens (~1.35M of net spillover). The same
+probe at 1024 GiB:
 
-- stores 654.7 GiB of KV while serving (stores overlap prefill at ~40 GB/s);
+- stores 654.7 GB of KV while serving (stores overlap prefill at ~40 GB/s);
 - re-sends the evicted 409,867-token prompt in **3.4 s versus 252.9 s cold**
   (74x; steady-state cold is ~97-107 s, so 28-32x):
   `prompt_tokens_cached_by_source{source="host"}` counts all 409,856 tokens
-  served from the CPU tier, and `kv_offload_load_bytes` shows 158.8 GiB
-  loaded (~47 GB/s);
-- serves a second re-send in 3.2 s from the GPU prefix cache: the tier
-  reload promotes the prefix back into HBM;
+  served from the CPU tier, and `kv_offload_load_bytes` shows 158.8 GB loaded;
+- serves a second re-send in 3.2 s from the GPU prefix cache (no transfer).
+  The 0.2-0.4 s difference is the H2D cost of the 158.8 GB load - several
+  hundred GB/s aggregate, not the naive 158.8/3.4 = 47 GB/s, since the 3.2 s
+  is fixed request overhead (ingest, tokenization, tail prefill, first decode);
 - leaves serving otherwise unchanged (8-way smoke 120.4 tok/s, PNG grounding,
   256K needle 51.5 s).
 
