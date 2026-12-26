@@ -24,7 +24,7 @@ spec:
       terminationGracePeriodSeconds: 120
       containers:
         - name: vllm
-          image: image-registry.openshift-image-registry.svc:5000/jdanek/vllm-glm54-gfx942-src@sha256:faf6be4f46f416427f172a3d30ee7a3edecf1c678d3b13871f96f824037d9d3d
+          image: image-registry.openshift-image-registry.svc:5000/jdanek/vllm-glm54-gfx942-src@sha256:95b8fe830852d10c18ab4fde762106f231a8ce04fc70857ff3d4f0c0d42c844f
           command: ["sh", "-c"]
           args:
             - >-
