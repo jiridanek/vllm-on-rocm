@@ -50,7 +50,7 @@ oc -n "$NS" exec "$POD" -- sh -c 'ps -eo pid,ppid,stat,pcpu,etime,args' > "$OUT/
 
 # host memory / THP context: KFD queue eviction and its khugepaged deadlock are
 # triggered by host-memory pressure (docs/stall-research-2026-12-26.md)
-oc -n "$NS" exec "$POD" -- sh -c 'cat /sys/kernel/mm/transparent_hugepage/enabled 2>&1; grep -E "^(MemTotal|MemFree|MemAvailable|Shmem|Unevictable|Mlocked|PageTables)" /proc/meminfo 2>&1; echo ---; cat /sys/fs/cgroup/memory.current 2>&1; cat /sys/fs/cgroup/memory.max 2>&1; grep -E "^(anon|file|shmem|unevictable|slab) " /sys/fs/cgroup/memory.stat 2>&1' > "$OUT/memory-host.txt" 2>&1
+oc -n "$NS" exec "$POD" -- sh -c 'cat /sys/kernel/mm/transparent_hugepage/enabled 2>&1; cat /sys/kernel/mm/transparent_hugepage/shmem_enabled 2>&1; grep -E "^(MemTotal|MemFree|MemAvailable|Shmem|Unevictable|Mlocked|PageTables|AnonHugePages|ShmemHugePages|ShmemPmdMapped|HugePages_Total)" /proc/meminfo 2>&1; echo ---; cat /proc/buddyinfo 2>&1; echo ---; grep -E "^(compact_|thp_fault|thp_collapse|pgmigrate)" /proc/vmstat 2>&1; echo ---; cat /sys/fs/cgroup/memory.current 2>&1; cat /sys/fs/cgroup/memory.max 2>&1; grep -E "^(anon|file|shmem|unevictable|slab) " /sys/fs/cgroup/memory.stat 2>&1' > "$OUT/memory-host.txt" 2>&1
 COMPILING=$(grep -cE "ninja|hipcc|clang" "$OUT/ps-full.txt" 2>/dev/null)
 COMPILING=${COMPILING:-0}
 note "compiler children: $COMPILING; jit-cache writes in last 20m: $(wc -l < "$OUT/jit-cache-recent.txt" 2>/dev/null || echo 0)"

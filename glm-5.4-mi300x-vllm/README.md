@@ -88,6 +88,7 @@ script.
 | `docs/load-review-2026-12-26.md` | 84-min load and log review: anomalies, latency histograms, cache/offload numbers, recommendations |
 | `docs/stall-research-2026-12-26.md` | Slack/Jira/upstream evidence for the stall candidates, reconciled with the forensics; live measurements |
 | `docs/lessons-from-qwen-3.8.md` | Qwen3.8 notes reviewed against GLM-5.4: the gaps found (estimator-off risk, alerting, warmup nonces, cache isolation) |
+| `docs/fragmentation-2026-12-26.md` | Memory-fragmentation measurements for the KFD wedge: buddyinfo, THP/shmem policy, page tables, IOMMU |
 | `benchmarks/` | Raw benchmark JSON and methodology |
 
 ## Prerequisites
@@ -362,10 +363,17 @@ Before escalating, check whether KFD is draining (read-only): sample
 counters -> the drain is in progress; keep waiting. Flat for 60 s with the
 threads in `D` at 0% CPU -> likely a true KFD deadlock -> node reboot.
 
-Hypothesis for the creep (untested): after repeated 1 TiB prefault + 705 GiB
-weight-load cycles on the 2 TiB host, 2 MiB hugepages fragment into 4 KiB
-pages, multiplying the IOMMU/GTT page-table entries KFD has to walk during
-teardown and init.
+**Fragmentation hypothesis: measured 2026-12-26, not supported.** Repeated
+1 TiB prefault + 705 GiB weight-load cycles were suspected to fragment 2 MiB
+hugepages into 4 KiB pages. At 22:42Z the buddy allocator was healthy (36,954
+order-10 blocks = 144.4 GiB, 98.5% of the 146.8 GiB MemFree; compact_* counters
+0) - but `transparent_hugepage/shmem_enabled` is `[never]`, so the KV-offload
+shmem tier is 4 KiB-backed from the start (`ShmemHugePages` 0; PageTables
+2.33 GB matches ~271M x 8 B PTEs; 288 MB VmPTE per worker). The 4 KiB walk cost
+is policy, not fragmentation. `iommu=pt` is absent from the cmdline, but
+`/sys/kernel/iommu_groups` is empty and the GPU has no `iommu_group` link - no
+DMA-remapping domain is active either. Measurements:
+`docs/fragmentation-2026-12-26.md`.
 
 The node currently runs `transparent_hugepage=always` (`[always] madvise
 never`, measured 2026-12-26); the AMD kernel team recommends `never` on MI300
