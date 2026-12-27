@@ -1,0 +1,68 @@
+# Sanitized user-supplied values of the deployed Helm release glm-5-3-b.
+# Source: Helm release secret sh.helm.release.v1.glm-5-3-b.v1 in namespace
+# rhaiis-midstream, decoded 2026-12-27. Secrets are replaced with placeholders.
+# This is a reference snapshot, not an installable bundle: the Helm chart
+# "vllm" 0.31.0 is not vendored in this repository.
+certManager:
+  enabled: true
+envs:
+- name: OMP_NUM_THREADS
+  value: '4'
+- name: TVM_FFI_CACHE_DIR
+  value: /tmp/tvm
+- name: VLLM_ROCM_USE_AITER
+  value: '1'
+- name: VLLM_ROCM_USE_AITER_FUSION_SHARED_EXPERTS
+  value: '1'
+image:
+  pullPolicy: Always
+  repository: quay.io/vllm/automation-vllm
+  tag: rocm-40752177506
+model: zai-org/GLM-5.3
+modelCache:
+  claimName: glm-5-3-b-fp8-pvc
+  create: true
+  size: 800Gi
+  storageClassName: lvms-vg1
+nodeSelector:
+  kubernetes.io/hostname: sndgpuasw-mi300x-1
+owner: <REDACTED_OWNER_EMAIL>
+persistence:
+  storageClassName: lvms-vg1
+priorityClassName: low-priority
+probes:
+  startupProbe:
+    initialDelaySeconds: 180
+resources:
+  limits:
+    amd.com/gpu: 8
+    cpu: 32
+    memory: 256Gi
+  requests:
+    amd.com/gpu: 8
+    cpu: 10
+    memory: 256Gi
+route:
+  annotations:
+    haproxy.router.openshift.io/timeout: 30m
+strategy:
+  type: Recreate
+vllmApiKey: REPLACE_WITH_GLM53_API_KEY
+vllmConfig:
+  api-key: REPLACE_WITH_GLM53_API_KEY
+  enable-auto-tool-choice: true
+  enable-prefix-caching: true
+  gpu-memory-utilization: 0.9
+  kv-cache-dtype: fp8_e4m3
+  linear-backend: aiter
+  load-format: fastsafetensors
+  max-model-len: -1
+  max-num-batched-tokens: 8192
+  max-num-seqs: 16
+  moe-backend: aiter
+  reasoning-parser: glm47
+  speculative-config: '{"method":"mtp","num_speculative_tokens":5}'
+  tensor-parallel-size: 8
+  tokenizer-mode: auto
+  tool-call-parser: glm47
+  trust-remote-code: true

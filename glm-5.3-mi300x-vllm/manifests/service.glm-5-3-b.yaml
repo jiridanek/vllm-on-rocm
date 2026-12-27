@@ -1,0 +1,30 @@
+# Live Service snapshot.
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    meta.helm.sh/release-name: glm-5-3-b
+    meta.helm.sh/release-namespace: rhaiis-midstream
+  labels:
+    app.kubernetes.io/instance: glm-5-3-b
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: vllm
+    app.kubernetes.io/version: v0.31.0
+    helm.sh/chart: vllm-0.31.0
+  name: glm-5-3-b-vllm-svc
+  namespace: rhaiis-midstream
+spec:
+  internalTrafficPolicy: Cluster
+  ipFamilies:
+  - IPv4
+  ipFamilyPolicy: SingleStack
+  ports:
+  - name: http
+    port: 8080
+    protocol: TCP
+    targetPort: 8080
+  selector:
+    app.kubernetes.io/instance: glm-5-3-b
+    app.kubernetes.io/name: vllm
+  sessionAffinity: None
+  type: ClusterIP

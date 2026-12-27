@@ -1,0 +1,241 @@
+# Sanitized live snapshot of Deployment glm-5-3-b-vllm (2026-12-27).
+# The literal Authorization header value in the readiness probe is redacted.
+# Helm-managed; change the chart release values rather than applying this file.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    deployment.kubernetes.io/revision: '1'
+    meta.helm.sh/release-name: glm-5-3-b
+    meta.helm.sh/release-namespace: rhaiis-midstream
+  labels:
+    app.kubernetes.io/instance: glm-5-3-b
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: vllm
+    app.kubernetes.io/version: v0.31.0
+    helm.sh/chart: vllm-0.31.0
+  name: glm-5-3-b-vllm
+  namespace: rhaiis-midstream
+spec:
+  progressDeadlineSeconds: 600
+  replicas: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: glm-5-3-b
+      app.kubernetes.io/name: vllm
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      annotations:
+        checksum/config: a107c8a9b58439664e79566381979f35b587d9006e43709f1b9d681c1aa76366
+      labels:
+        app.kubernetes.io/instance: glm-5-3-b
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: vllm
+        app.kubernetes.io/version: v0.31.0
+        helm.sh/chart: vllm-0.31.0
+    spec:
+      containers:
+      - args:
+        - serve
+        - zai-org/GLM-5.3
+        - --config
+        - /config/config.yml
+        command:
+        - vllm
+        env:
+        - name: OMP_NUM_THREADS
+          value: '4'
+        - name: TVM_FFI_CACHE_DIR
+          value: /tmp/tvm
+        - name: VLLM_ROCM_USE_AITER
+          value: '1'
+        - name: VLLM_ROCM_USE_AITER_FUSION_SHARED_EXPERTS
+          value: '1'
+        - name: HF_HOME
+          value: /modelcache
+        - name: OUTLINES_CACHE_DIR
+          value: /home/vllm/persistent-cache/outlines
+        - name: NUMBA_CACHE_DIR
+          value: /home/vllm/persistent-cache/numba
+        - name: TRITON_CACHE_DIR
+          value: /home/vllm/persistent-cache/triton
+        - name: VLLM_CACHE_ROOT
+          value: /home/vllm/persistent-cache/vllm
+        - name: AITER_ROOT_DIR
+          value: /home/vllm/persistent-cache/aiter
+        - name: FLASHINFER_WORKSPACE_BASE
+          value: /home/vllm/persistent-cache/
+        image: quay.io/vllm/automation-vllm:rocm-40752177506
+        imagePullPolicy: Always
+        livenessProbe:
+          failureThreshold: 5
+          httpGet:
+            path: /health
+            port: 8080
+            scheme: HTTP
+          periodSeconds: 60
+          successThreshold: 1
+          timeoutSeconds: 1
+        name: vllm
+        ports:
+        - containerPort: 8080
+          name: http
+          protocol: TCP
+        readinessProbe:
+          failureThreshold: 5
+          httpGet:
+            httpHeaders:
+            - name: Authorization
+              value: bearer <REDACTED_BEARER_TOKEN>
+            path: /v1/models
+            port: 8080
+            scheme: HTTP
+          periodSeconds: 60
+          successThreshold: 1
+          timeoutSeconds: 1
+        resources:
+          limits:
+            amd.com/gpu: '8'
+            cpu: '32'
+            memory: 256Gi
+          requests:
+            amd.com/gpu: '8'
+            cpu: '10'
+            memory: 256Gi
+        startupProbe:
+          failureThreshold: 900
+          httpGet:
+            path: /health
+            port: 8080
+            scheme: HTTP
+          initialDelaySeconds: 180
+          periodSeconds: 1
+          successThreshold: 1
+          timeoutSeconds: 1
+        terminationMessagePath: /dev/termination-log
+        terminationMessagePolicy: File
+        volumeMounts:
+        - mountPath: /dev/shm
+          name: dshm
+        - mountPath: /config
+          name: vllm-config
+        - mountPath: /home/vllm/persistent-cache
+          name: vllm-cache-pvc
+        - mountPath: /modelcache
+          name: vllm-modelcache-pvc
+      dnsPolicy: ClusterFirst
+      initContainers:
+      - args:
+        - |
+          set -eux
+
+          # Get the UID and GID of /home/vllm
+          USER_ID=$(stat -c "%u" /home/vllm)
+          GROUP_ID=$(stat -c "%g" /home/vllm)
+
+          cache_dir=/home/vllm/persistent-cache
+          modelcache_dir=/modelcache
+          # Change permissions of the PVC mount path
+          chmod -R 775 $cache_dir $modelcache_dir
+          chown -R $USER_ID:$GROUP_ID $cache_dir $modelcache_dir
+          echo "Set cache permissions for $cache_dir $modelcache_dir"
+        command:
+        - /bin/sh
+        - -c
+        image: quay.io/vllm/automation-vllm:rocm-40752177506
+        imagePullPolicy: IfNotPresent
+        name: set-cache-permissions
+        resources: {}
+        securityContext:
+          runAsUser: 0
+        terminationMessagePath: /dev/termination-log
+        terminationMessagePolicy: File
+        volumeMounts:
+        - mountPath: /home/vllm/persistent-cache
+          name: vllm-cache-pvc
+        - mountPath: /modelcache
+          name: vllm-modelcache-pvc
+      - args:
+        - |
+          set -eux
+
+          # Get the UID and GID of /home/vllm
+          USER_ID=$(stat -c "%u" /home/vllm)
+          GROUP_ID=$(stat -c "%g" /home/vllm)
+
+          cache_dir=/modelcache
+
+          # Change permissions of the PVC mount path
+          chmod -R 775 $cache_dir
+          chown -R $USER_ID:$GROUP_ID $cache_dir
+          echo "Set cache permissions for $cache_dir"
+        command:
+        - /bin/sh
+        - -c
+        image: quay.io/vllm/automation-vllm:rocm-40752177506
+        imagePullPolicy: IfNotPresent
+        name: set-modelcache-permissions
+        resources: {}
+        securityContext:
+          runAsUser: 0
+        terminationMessagePath: /dev/termination-log
+        terminationMessagePolicy: File
+        volumeMounts:
+        - mountPath: /modelcache
+          name: vllm-modelcache-pvc
+      - command:
+        - hf
+        - download
+        - --max-workers=32
+        - zai-org/GLM-5.3
+        env:
+        - name: HF_HUB_OFFLINE
+          value: '0'
+        - name: OMP_NUM_THREADS
+          value: '4'
+        - name: TVM_FFI_CACHE_DIR
+          value: /tmp/tvm
+        - name: VLLM_ROCM_USE_AITER
+          value: '1'
+        - name: VLLM_ROCM_USE_AITER_FUSION_SHARED_EXPERTS
+          value: '1'
+        - name: HF_HOME
+          value: /modelcache
+        image: quay.io/vllm/automation-vllm:rocm-40752177506
+        imagePullPolicy: IfNotPresent
+        name: download-model
+        resources:
+          limits:
+            cpu: '32'
+            memory: 60Gi
+        terminationMessagePath: /dev/termination-log
+        terminationMessagePolicy: File
+        volumeMounts:
+        - mountPath: /modelcache
+          name: vllm-modelcache-pvc
+      nodeSelector:
+        kubernetes.io/hostname: sndgpuasw-mi300x-1
+      priorityClassName: low-priority
+      restartPolicy: Always
+      schedulerName: default-scheduler
+      securityContext: {}
+      serviceAccount: vllm-anyuid-sa
+      serviceAccountName: vllm-anyuid-sa
+      terminationGracePeriodSeconds: 30
+      volumes:
+      - emptyDir:
+          medium: Memory
+        name: dshm
+      - configMap:
+          defaultMode: 420
+          name: glm-5-3-b-vllm-config-configmap
+        name: vllm-config
+      - name: vllm-cache-pvc
+        persistentVolumeClaim:
+          claimName: glm-5-3-b-vllm-cache-pvc
+      - name: vllm-modelcache-pvc
+        persistentVolumeClaim:
+          claimName: glm-5-3-b-fp8-pvc

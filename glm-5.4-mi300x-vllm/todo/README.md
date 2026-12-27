@@ -10,9 +10,9 @@ Everything else is untested. They are ideas, not findings.
 
 The first five came from `../docs/load-scaling-evaluation-2026-12-26.md`; the
 rest were added from the load review, the Qwen-3.8 lessons, the fragmentation
-measurements and the stall retrospective. When an experiment ends, record the
-result in its file, and move anything that failed into `../README.md` ->
-"What did not work".
+measurements, the stall retrospective and the live GLM-5.3 deployment
+comparison. When an experiment ends, record the result in its file, and move
+anything that failed into `../README.md` -> "What did not work".
 
 ## Start here (P1)
 
@@ -37,6 +37,8 @@ result in its file, and move anything that failed into `../README.md` ->
 | [estimator-on.md](estimator-on.md) | manifest env | Restore the CUDA-graph memory estimator (safety vs KV capacity) |
 | [gpu-memory-utilization.md](gpu-memory-utilization.md) | vLLM flag | 0.90 -> 0.94-0.95, about +150-200K KV tokens |
 | [client-retry-policy.md](client-retry-policy.md) | DSH profile | Cap maxRetries 50 / add jitter on the 300 s idle timeout |
+| [resource-requests-qos.md](resource-requests-qos.md) | Deployment resources | Declare sized CPU/memory requests so 5.4 is Burstable, not BestEffort |
+| [aiter-shared-expert-fusion.md](aiter-shared-expert-fusion.md) | env / restart | 5.3 enables AITER shared-expert fusion; A/B the same switch on GLM-5.4 |
 
 ## P3 / shelved
 

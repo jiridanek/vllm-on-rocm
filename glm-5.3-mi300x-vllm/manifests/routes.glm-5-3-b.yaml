@@ -1,0 +1,101 @@
+# Sanitized live snapshots of the four Helm-managed GLM-5.3-b Routes.
+- apiVersion: route.openshift.io/v1
+  kind: Route
+  metadata:
+    annotations:
+      haproxy.router.openshift.io/timeout: 30m
+      meta.helm.sh/release-name: glm-5-3-b
+      meta.helm.sh/release-namespace: rhaiis-midstream
+    generation: 1
+    labels:
+      app.kubernetes.io/managed-by: Helm
+    name: glm-5-3-b-vllm-route
+    namespace: rhaiis-midstream
+  spec:
+    host: glm-5-3-b.apps.sndgpuasw.cat.mvbp-cloud.com
+    path: /v1
+    tls:
+      externalCertificate:
+        name: glm-5-3-b-vllm-cert-secret
+      insecureEdgeTerminationPolicy: Redirect
+      termination: edge
+    to:
+      kind: Service
+      name: glm-5-3-b-vllm-svc
+      weight: 100
+    wildcardPolicy: None
+- apiVersion: route.openshift.io/v1
+  kind: Route
+  metadata:
+    annotations:
+      haproxy.router.openshift.io/timeout: 30m
+      meta.helm.sh/release-name: glm-5-3-b
+      meta.helm.sh/release-namespace: rhaiis-midstream
+    generation: 1
+    labels:
+      app.kubernetes.io/managed-by: Helm
+    name: glm-5-3-b-vllm-route-tokenize
+    namespace: rhaiis-midstream
+  spec:
+    host: glm-5-3-b.apps.sndgpuasw.cat.mvbp-cloud.com
+    path: /tokenize
+    tls:
+      externalCertificate:
+        name: glm-5-3-b-vllm-cert-secret
+      insecureEdgeTerminationPolicy: Redirect
+      termination: edge
+    to:
+      kind: Service
+      name: glm-5-3-b-vllm-svc
+      weight: 100
+    wildcardPolicy: None
+- apiVersion: route.openshift.io/v1
+  kind: Route
+  metadata:
+    annotations:
+      haproxy.router.openshift.io/timeout: 30m
+      meta.helm.sh/release-name: glm-5-3-b
+      meta.helm.sh/release-namespace: rhaiis-midstream
+    generation: 1
+    labels:
+      app.kubernetes.io/managed-by: Helm
+    name: glm-5-3-b-vllm-route-detokenize
+    namespace: rhaiis-midstream
+  spec:
+    host: glm-5-3-b.apps.sndgpuasw.cat.mvbp-cloud.com
+    path: /detokenize
+    tls:
+      externalCertificate:
+        name: glm-5-3-b-vllm-cert-secret
+      insecureEdgeTerminationPolicy: Redirect
+      termination: edge
+    to:
+      kind: Service
+      name: glm-5-3-b-vllm-svc
+      weight: 100
+    wildcardPolicy: None
+- apiVersion: route.openshift.io/v1
+  kind: Route
+  metadata:
+    annotations:
+      haproxy.router.openshift.io/timeout: 30m
+      meta.helm.sh/release-name: glm-5-3-b
+      meta.helm.sh/release-namespace: rhaiis-midstream
+    generation: 1
+    labels:
+      app.kubernetes.io/managed-by: Helm
+    name: glm-5-3-b-vllm-route-metrics
+    namespace: rhaiis-midstream
+  spec:
+    host: glm-5-3-b.apps.sndgpuasw.cat.mvbp-cloud.com
+    path: /metrics
+    tls:
+      externalCertificate:
+        name: glm-5-3-b-vllm-cert-secret
+      insecureEdgeTerminationPolicy: Redirect
+      termination: edge
+    to:
+      kind: Service
+      name: glm-5-3-b-vllm-svc
+      weight: 100
+    wildcardPolicy: None

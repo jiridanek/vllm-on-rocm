@@ -106,6 +106,7 @@ script.
 | `docs/fragmentation-2026-12-27.md` | Re-check after 3h20m serving: order-10 free blocks down 6.4 GiB (98.5% -> 95.4% of MemFree in >= 2 MiB), still healthy; compaction 0 |
 | `docs/prefill-interference-2026-12-26.md` | Prefill-vs-decode starvation: the 28-min cold-prefix storm in the load review + a controlled probe (4.5x per-stream drop) |
 | `docs/load-scaling-evaluation-2026-12-26.md` | Evaluation of the vLLM-vs-llm-d load write-up: what holds, the corrections, and the unmeasured projections |
+| `docs/glm-5.3-deployment-comparison.md` | Live comparison with 5.3: two 5.4 follow-up candidates (resource requests, shared-expert fusion) and the 5.3 practices not to copy |
 | `todo/README.md` | Ranked mitigation backlog: one markdown per untested experiment |
 | `experiments/p1/README.md` | P1 experiment runbook: arm manifests, DSH patch, probe scripts, the live queue alert |
 | `experiments/p1/RESULTS-2026-12-27.md` | P1 applied 2026-12-27: boot wedges, arm A/B measurements, image cap 10, DSH preset cap |

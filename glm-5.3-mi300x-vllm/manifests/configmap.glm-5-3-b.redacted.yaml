@@ -1,0 +1,32 @@
+# Sanitized live snapshot of the Helm-created ConfigMap.
+# The inline config.yml is the actual serving configuration.
+apiVersion: v1
+data:
+  config.yml: |
+    api-key: REPLACE_WITH_GLM53_API_KEY
+    enable-auto-tool-choice: true
+    enable-prefix-caching: true
+    gpu-memory-utilization: 0.9
+    kv-cache-dtype: fp8_e4m3
+    linear-backend: aiter
+    load-format: fastsafetensors
+    max-model-len: -1
+    max-num-batched-tokens: 8192
+    max-num-seqs: 16
+    moe-backend: aiter
+    port: 8080
+    reasoning-parser: glm47
+    speculative-config: '{"method":"mtp","num_speculative_tokens":5}'
+    tensor-parallel-size: 8
+    tokenizer-mode: auto
+    tool-call-parser: glm47
+    trust-remote-code: true
+kind: ConfigMap
+metadata:
+  annotations:
+    meta.helm.sh/release-name: glm-5-3-b
+    meta.helm.sh/release-namespace: rhaiis-midstream
+  labels:
+    app.kubernetes.io/managed-by: Helm
+  name: glm-5-3-b-vllm-config-configmap
+  namespace: rhaiis-midstream
