@@ -38,7 +38,7 @@ spec:
               --port 8000
               --trust-remote-code
               --limit-mm-per-prompt
-              '{"image": 4, "video": 1}'
+              '{"image": 10, "video": 1}'
               --mm-processor-kwargs
               '{"videos_kwargs": {"max_image_tokens": 8192}}'
               --tensor-parallel-size 8
