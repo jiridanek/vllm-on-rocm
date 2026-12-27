@@ -103,6 +103,7 @@ script.
 | `docs/stall-research-2026-12-26.md` | Slack/Jira/upstream evidence for the stall candidates, reconciled with the forensics; live measurements |
 | `docs/lessons-from-qwen-3.8.md` | Qwen3.8 notes reviewed against GLM-5.4: the gaps found (estimator-off risk, alerting, warmup nonces, cache isolation) |
 | `docs/fragmentation-2026-12-26.md` | Memory-fragmentation measurements for the KFD wedge: buddyinfo, THP/shmem policy, page tables, IOMMU |
+| `docs/fragmentation-2026-12-27.md` | Re-check after 3h20m serving: order-10 free blocks down 6.4 GiB (98.5% -> 95.4% of MemFree in >= 2 MiB), still healthy; compaction 0 |
 | `docs/prefill-interference-2026-12-26.md` | Prefill-vs-decode starvation: the 28-min cold-prefix storm in the load review + a controlled probe (4.5x per-stream drop) |
 | `docs/load-scaling-evaluation-2026-12-26.md` | Evaluation of the vLLM-vs-llm-d load write-up: what holds, the corrections, and the unmeasured projections |
 | `todo/README.md` | Ranked mitigation backlog: one markdown per untested experiment |
@@ -393,6 +394,12 @@ is policy, not fragmentation. `iommu=pt` is absent from the cmdline, but
 DMA-remapping domain is active either. Measurements:
 `docs/fragmentation-2026-12-26.md`.
 
+Re-checked 2026-12-27 01:47-01:50Z after 3h20m of serving (same pod): the
+order-10 pool is 35,300-35,326 blocks (137.9-138.0 GiB) and 95.3-95.4% of
+MemFree is still in blocks >= 2 MiB (was 98.5%) - a 6.4 GiB drift into
+sub-2 MiB free, but `compact_*` counters are still 0 and `thp_fault_fallback`
+is still 0. Still not fragmented: `docs/fragmentation-2026-12-27.md`.
+
 The node currently runs `transparent_hugepage=always` (`[always] madvise
 never`, measured 2026-12-26); the AMD kernel team recommends `never` on MI300
 (kfdtest/khugepaged deadlocks, GPU-2619, Slack #accel-amd-kernel-team
@@ -681,7 +688,9 @@ suspected but not confirmed. Untested mitigation candidates are tracked in
   counters 0; no IOMMU group (so `iommu=pt` is irrelevant); THP anon
   `[always]`, shmem THP `[never]`; Shmem 1.01x the 1024 GiB flag. Do not
   retry `compact_memory`, `drop_caches` or an even larger KV-offload tier for
-  this; see `docs/fragmentation-2026-12-26.md`.
+  this; see `docs/fragmentation-2026-12-26.md`. Re-checked 2026-12-27
+  01:47-01:50Z: 35,300-35,326 order-10 blocks (137.9-138.0 GiB), 95.3-95.4%
+  of MemFree in >= 2 MiB, compaction and THP fallback still 0 - still healthy.
 - **`py-spy` and `gdb` are not in the image** - py-spy 0.4.4 was staged at
   `/modelcache/bin/py-spy` (model PVC) and `deploy/capture-hang-forensics.sh`
   uses it with `--native`; gdb is still absent.

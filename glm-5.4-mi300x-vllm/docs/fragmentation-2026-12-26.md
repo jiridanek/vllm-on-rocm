@@ -1,5 +1,10 @@
 # Memory fragmentation and the KFD boot wedge: node2 measurements (2026-12-26)
 
+> Follow-up re-check 2026-12-27 01:47-01:50Z (after 3h20m serving, same pod):
+> [fragmentation-2026-12-27.md](fragmentation-2026-12-27.md) - order-10 free
+> blocks down 6.4 GiB to ~35.3k, 95.4% of MemFree in >= 2 MiB (was 98.5%),
+> compaction counters still 0. Still not fragmented.
+
 Read-only measurements on `sndgpuasw-mi300x-2` at 22:42-22:46 UTC, with
 `glm-5-4-5b9797f9db-thr97` serving after the post-rebuild warmup (the node had
 also carried the earlier load review on the previous pod). The question: does
