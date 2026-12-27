@@ -38,6 +38,40 @@ processes entering direct reclaim. It is also not an artifact of the tracing
 pods: the no-debug node-exporter watch still recorded **242 compaction
 stalls/failures in 480 s** with 0 successes.
 
+### Why all 32 compactions failed: NUMA-local high-order exhaustion
+
+The aggregate "463 order-10 blocks" hides the important detail: **364 are in
+DMA32**, which ordinary THP allocations do not use. More importantly, the two
+NUMA Normal zones are asymmetric:
+
+| zone / migrate type | node1 order-9 / order-10 | node2 order-9 / order-10 |
+|---|---:|---:|
+| Node 0 Normal / Movable | 317 / 97 | 20 / 14,469 |
+| Node 0 Normal / Unmovable | 347 / 0 | 78 / 12 |
+| Node 1 Normal / all types | **0 / 0** | 87 / 16,088 |
+| DMA32 / Movable | 5 / 364 | 7 / 362 |
+
+For Normal-zone THP, the useful Movable pool is therefore only **0.998 GiB on
+node1**, all on NUMA node 0; node 1 has **zero** free order-9/order-10 blocks of
+any migrate type. Node2 has **119.16 GiB** of Movable Normal-zone memory in
+>= 2 MiB blocks, split across both NUMA nodes.
+
+The trace closes the loop: **all 32 direct compaction attempts targeted
+`zone_start=0x10080000` / `zone_end=0x20080000`**, the NUMA node 1 Normal
+range (the same range used by `kcompactd1`). The probe allocations carry
+`GFP_TRANSHUGE|__GFP_NORETRY|__GFP_THISNODE`. They are therefore trying to
+compact the one zone that has no high-order free blocks at all, and all 32
+fail. This is direct evidence for NUMA-local high-order exhaustion; direct
+reclaim alone does **not** prove that the zone is below its low watermark.
+
+Node1's NUMA node 1 still has at least ~26 GiB of low-order free memory, so
+"out of memory" is not the explanation either. The fraction of pageblocks typed
+Unmovable is similar on both nodes (node1 ~5.6-6.2%, node2 ~5.25%), so the
+simple pageblock-type ratio does not explain the difference. The remaining
+question is whether unmovable allocations fell back into Movable pageblocks or
+pinned 4 KiB pages are blocking coalescing; that needs per-zone watermarks and
+slab/page-table counters, not more aggregate buddyinfo.
+
 ## Quantitative evidence
 
 30 s trace, 15:48:35-15:49:05Z:
@@ -109,25 +143,90 @@ steady baseline, which is dominated by the catalog probes.
 - It does not test the GLM-5.4 4 KiB shmem teardown hypothesis; node1 has no
   equivalent 1 TiB host KV tier.
 
+## Review of the proposed mitigations
+
+### Go THP behavior: the old MADV_HUGEPAGE caveat is version-dependent
+
+The claim that current Go always sets `MADV_HUGEPAGE` on heap arenas is **not
+true for Go 1.22+**. Go's current `sysMapOS` maps heap arenas with plain
+anonymous `mmap`; it only calls `MADV_NOHUGEPAGE` when
+`GODEBUG=disablethp=1` is set. The remaining `sysHugePage` calls are for
+runtime metadata, not the heap. The change is in
+[9f9bb2688038](https://github.com/golang/go/commit/9f9bb2688038)
+("runtime: avoid MADV_HUGEPAGE for heap memory", 2023-08-22), with the
+`disablethp` GODEBUG added in
+[c915215af658](https://github.com/golang/go/commit/c915215af658)
+(2023-12-05), both before Go 1.22.
+[Issue 61718](https://github.com/golang/go/issues/61718), which motivated the
+warning, describes the older behavior and the later fix.
+
+Consequences for a maintenance test:
+
+- With Go 1.22+ probe binaries, `enabled=madvise` should keep the heap out of
+  THP; `defrag=madvise` only enters direct reclaim for regions explicitly
+  marked `MADV_HUGEPAGE`. Do not assume `enabled=madvise` is ineffective based
+  on the older Go behavior.
+- `defrag=defer` is still the stronger, runtime-independent way to avoid
+  synchronous compaction for explicitly advised regions (including Go
+  metadata). It is also the setting recommended by the
+  [Go GC guide](https://go.dev/doc/gc-guide#Linux_transparent_huge_pages)
+  alongside `defer+madvise`.
+- Verify the actual probe image Go versions and VMA `VmFlags` before choosing
+  a knob; do not infer them from the fact that the binaries are written in Go.
+  `coordinator` is Rust, not Go; `fpr_*` helpers and `crictl` are Go.
+
+The [kernel THP documentation](https://www.kernel.org/doc/html/next/admin-guide/mm/transhuge.html)
+defines the modes: `madvise` enters direct reclaim only for
+`MADV_HUGEPAGE` regions, while `defer` wakes kswapd/kcompactd and falls back
+without synchronous compaction.
+
+### OpenShift-specific mechanisms
+
+- **Catalog pod placement is a valid reconciler-safe knob for this cluster.**
+  OLM release-4.21's
+  [reconciler.go](https://github.com/openshift/operator-framework-olm/blob/release-4.21/staging/operator-lifecycle-manager/pkg/controller/registry/reconciler/reconciler.go)
+  hardcodes `grpc_health_probe` exec probes, and its `GrpcPodConfig` supports
+  `nodeSelector`, `tolerations` and `affinity` (see
+  [catalogsource_types.go](https://github.com/openshift/operator-framework-olm/blob/release-4.21/staging/api/pkg/operators/v1alpha1/catalogsource_types.go)).
+  Moving the catalog source's pod off GPU nodes via those fields avoids the
+  probe cost without editing the pod. If a higher-level RHOAI controller
+  overwrites those fields, a GPU-node taint with only GPU-workload tolerations
+  is the fallback.
+- **The Insights switch is the right key.** Upstream Insights Operator reads
+  `dataReporting.disableRuntimeExtractor` from `config.yaml` in the
+  `openshift-insights/insights-config` ConfigMap; the current controller
+  deletes the runtime-extractor resources when it is true
+  ([runtimeextractor controller](https://github.com/openshift/insights-operator/blob/master/pkg/controller/runtimeextractor/controller.go)).
+  Verify the behavior on this OCP version before changing it; do not assume
+  `GatheringDisabled=True` alone removes the DaemonSet.
+- These are operational changes with health-monitoring/visibility tradeoffs;
+  none were applied during this investigation.
+
 ## Recommended next steps (not applied)
 
-1. **Reduce the probe pressure at its owner.** The catalog pod is
-   operator-managed; change the owning OLM/catalog configuration rather than
-   editing the pod. Reduce the combined liveness+readiness exec rate, or use a
-   non-exec gRPC probe if the operator supports one. Account for the loss of
-   health-check fidelity before changing periods.
+1. **Move the catalog pod off GPU nodes through its owner.** OLM release-4.21
+   hardcodes the `grpc_health_probe` exec template and has no probe override;
+   use `CatalogSource.spec.grpcPodConfig.nodeSelector`,
+   `affinity` or `tolerations` rather than editing the pod. If the RHOAI
+   controller overwrites those fields, use a GPU-node taint with tolerations
+   only on GPU workloads/essential DaemonSets.
 2. **Isolate latency-sensitive model serving from probe-heavy co-tenants.**
    Node1 has 129 pods and ~82 days uptime; node2 has 25 pods and no direct
    reclaim. Moving GLM-5.3 or the noisy probe workloads would separate the
    effects.
-3. **Evaluate THP policy on a maintenance node.** Node1 has
-   `transparent_hugepage/enabled=[always]` and `defrag=[always]`. Testing
-   `madvise` would stop non-opted-in exec probes from requesting THP, but this
-   is a node-wide performance tradeoff and should not be changed on the live
-   node without approval and a benchmark.
-4. **Review Insights extractor cadence separately.** Its `crictl` liveness
-   and container scans are platform behavior and a secondary source; do not
-   disable them without the component owner.
+3. **Evaluate THP policy on a maintenance node, with the Go version in
+   mind.** Node1 has `transparent_hugepage/enabled=[always]` and
+   `defrag=[always]`. For Go 1.22+ probe binaries, `enabled=madvise` should
+   exclude the heap; `defrag=defer` additionally avoids synchronous compaction
+   for explicitly advised regions such as Go metadata. Verify the probe Go
+   versions and VMA `VmFlags` first, then benchmark; this is a node-wide
+   tradeoff and should not be changed on the live node without approval.
+4. **Review Insights extractor configuration separately.** Its `crictl`
+   liveness and container scans are platform behavior and a secondary source.
+   Upstream reads `dataReporting.disableRuntimeExtractor` from
+   `openshift-insights/insights-config` and deletes the resources when true;
+   verify the OCP-version behavior before changing it. Do not assume
+   `GatheringDisabled=True` removes the DaemonSet.
 5. **Re-measure after any change:** direct-reclaim trace by comm, 60 s
    `compact_stall`/`compact_fail` deltas, order-10/high-order share, and
    health-probe latency. Success means fewer probe-triggered compactions

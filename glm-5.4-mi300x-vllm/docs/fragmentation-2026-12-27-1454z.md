@@ -26,7 +26,12 @@ fragmented one despite being almost idle.**
   active failing compaction, but `thp_fault_fallback` did not move and KFD
   `evicted_ms` was unchanged. MemAvailable is still ~1.86 TiB because most
   memory is reclaimable page cache.
-- **Root-cause follow-up:** ftrace attributed **28/32 direct compaction
+- **Root-cause follow-up:** the "463 order-10" total is mostly DMA32; for
+  Normal-zone THP, node1 has only 0.998 GiB of Movable >= 2 MiB memory and
+  NUMA node1 has **zero order-9/order-10 blocks of any type**. All 32 direct
+  compactions targeted that NUMA node's Normal zone, so the 0/32 success is
+  NUMA-local high-order exhaustion, not necessarily watermark pressure.
+  ftrace attributed **28/32 direct compaction
   attempts (87.5%)** in a 30 s sample to `rhoai-catalog-dev`'s
   `grpc_health_probe` execs (liveness+readiness every 10 s), with the Insights
   runtime extractor's `crictl`/fingerprint helpers as a secondary burst

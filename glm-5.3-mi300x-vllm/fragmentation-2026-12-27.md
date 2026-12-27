@@ -26,9 +26,11 @@ caller. See
 | ShmemHugePages / ShmemPmdMapped | 0 / 0 |
 | AnonHugePages | 30.79-30.80 GiB |
 | PageTables | 0.24-0.25 GiB |
-| order-10 free blocks (4 MiB) | **463** |
-| order-9 free blocks (2 MiB) | 666-672 |
-| free in blocks >= 2 MiB | **3.11-3.12 GiB (4.5-4.6% of MemFree)** |
+| order-10 free blocks (4 MiB), all zones | **463** |
+| order-9 free blocks (2 MiB), all zones | 666-672 |
+| free in blocks >= 2 MiB, all zones | **3.11-3.12 GiB (4.5-4.6% of MemFree)** |
+| NUMA node1 Normal order-9/order-10, all types | **0 / 0** |
+| Normal-zone Movable memory in >= 2 MiB blocks | **0.998 GiB, all on NUMA node 0** |
 | free in sub-2 MiB blocks | 65.18-65.46 GiB |
 | worker `VmPTE` total (8 workers) | 110.75 MiB |
 | worker `RssShmem` total | 5.50 GiB |
