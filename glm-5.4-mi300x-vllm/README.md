@@ -107,6 +107,7 @@ script.
 | `docs/fragmentation-2026-12-27.md` | Re-check after 3h20m serving: order-10 free blocks down 6.4 GiB (98.5% -> 95.4% of MemFree in >= 2 MiB), still healthy; compaction 0 |
 | `docs/fragmentation-2026-12-27-12z.md` | Third check after P1 rollouts (gen29, 9h51m): order-10 down another 12.8 GiB to 32,032-32,036 blocks; 91.8-91.9% of MemFree in >= 2 MiB, compaction/THP fallback still 0; watch |
 | `docs/fragmentation-2026-12-27-1454z.md` | Both nodes at 14:54-14:58Z plus load estimates: node2 30,920-30,933 order-10 / 89.2-89.3% in >= 2 MiB, compaction 0; node1 (GLM-5.3) 463 order-10 / 4.5-4.6% with active failing compaction but no KFD delta; GLM-5.3 idle, 5.4 much busier |
+| `docs/node1-direct-reclaim-2026-12-27.md` | ftrace root cause: 28/32 direct compactions (87.5%) in 30 s were from `rhoai-catalog-dev` `grpc_health_probe` execs; Insights extractor `crictl`/fingerprints are a secondary burst source; not GLM-5.3 |
 | `docs/restart-teardown-hypothesis-2026-12-27.md` | Carbon's restart-teardown hypothesis: 1 TiB 4 KiB shmem backing may make GPU relinquish/reacquire slow; preconditions confirmed, boundary evidence partial, shmem-THP test planned |
 | `docs/prefill-interference-2026-12-26.md` | Prefill-vs-decode starvation: the 28-min cold-prefix storm plus a controlled probe (4.5x whole-stream drop; in-overlap rate not recovered) |
 | `docs/load-scaling-evaluation-2026-12-26.md` | Evaluation of the vLLM-vs-llm-d load write-up: what holds, the corrections, and the unmeasured projections |
@@ -429,7 +430,12 @@ active failing compaction (242 stalls/fails in 476 s) but no THP fallback or
 KFD delta. Node1 is a shared 129-pod, 82-day-uptime host and GLM-5.3 was
 idle; GLM-5.4 has served ~637x the prompt-token rate, so load alone does not
 explain the difference. Full comparison and load accounting:
-`docs/fragmentation-2026-12-27-1454z.md`.
+`docs/fragmentation-2026-12-27-1454z.md`. Follow-up ftrace then attributed
+**28/32 direct compactions (87.5%)** to `rhoai-catalog-dev`'s
+`grpc_health_probe` execs (liveness+readiness every 10 s), with Insights
+extractor `crictl`/fingerprints as a secondary burst source: the reclaim is
+probe/co-tenant driven, not GLM-5.3
+(`docs/node1-direct-reclaim-2026-12-27.md`).
 
 These are steady-state buddy snapshots. They do not test **Carbon's separate
 restart-teardown hypothesis**: the 1 TiB tier is 4 KiB shmem-backed by

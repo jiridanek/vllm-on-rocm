@@ -26,6 +26,12 @@ fragmented one despite being almost idle.**
   active failing compaction, but `thp_fault_fallback` did not move and KFD
   `evicted_ms` was unchanged. MemAvailable is still ~1.86 TiB because most
   memory is reclaimable page cache.
+- **Root-cause follow-up:** ftrace attributed **28/32 direct compaction
+  attempts (87.5%)** in a 30 s sample to `rhoai-catalog-dev`'s
+  `grpc_health_probe` execs (liveness+readiness every 10 s), with the Insights
+  runtime extractor's `crictl`/fingerprint helpers as a secondary burst
+  source. GLM-5.3 was not the caller. See
+  [node1-direct-reclaim-2026-12-27.md](node1-direct-reclaim-2026-12-27.md).
 - **Load does not explain the difference by itself.** GLM-5.4 has served far
   more traffic (18.37M prompt tokens/hour and 178.5k generation tokens/hour
   over its 12.4 h pod life) than GLM-5.3 (28.8k and 164 per hour over its
@@ -164,6 +170,7 @@ compaction and THP fallback deltas are zero. The 1 TiB tier remains
 
 ## Related
 
+- [node1-direct-reclaim-2026-12-27.md](node1-direct-reclaim-2026-12-27.md) - ftrace root cause of node1 direct reclaim: catalog exec probes, plus Insights extractor bursts
 - [fragmentation-2026-12-27-12z.md](fragmentation-2026-12-27-12z.md) - the
   09:20/12:20Z GLM-5.4 baseline series
 - [restart-teardown-hypothesis-2026-12-27.md](restart-teardown-hypothesis-2026-12-27.md)

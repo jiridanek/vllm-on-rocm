@@ -8,6 +8,13 @@ request was changed.
 Cross-node comparison and the load estimate method:
 [fragmentation-2026-12-27-1454z.md](../glm-5.4-mi300x-vllm/docs/fragmentation-2026-12-27-1454z.md).
 
+**Root-cause follow-up:** ftrace attributed **28/32 direct compaction
+attempts (87.5%)** in 30 s to `rhoai-catalog-dev`'s `grpc_health_probe`
+execs (liveness+readiness every 10 s), with Insights extractor
+`crictl`/fingerprints as a secondary burst source. GLM-5.3 was not the
+caller. See
+[node1-direct-reclaim-2026-12-27.md](../glm-5.4-mi300x-vllm/docs/node1-direct-reclaim-2026-12-27.md).
+
 ## Result
 
 | metric | GLM-5.3 node (node1) |
@@ -67,7 +74,8 @@ relinquish/reacquire hypothesis. Its eight workers use ~5.5 GiB RSS each and
 
 ## Follow-up
 
-If GLM-5.3 latency becomes a concern, identify the source of node1's direct
-reclaim first (per-process/cgroup allocation tracing), and compare a
+The direct-reclaim source is now identified as the catalog exec probes, with
+Insights extractor scans as a secondary source. If GLM-5.3 latency becomes a
+concern, reduce/move those probe workloads through their owners and compare a
 controlled request on an otherwise idle/isolated node. Do not infer a
 GLM-5.3 model problem from the node-level compaction counters alone.

@@ -67,6 +67,7 @@ the entries is in `../docs/load-review-2026-12-26.md`,
 `../docs/lessons-from-qwen-3.8.md`, `../docs/fragmentation-2026-12-26.md`,
 `../docs/fragmentation-2026-12-27.md`, `../docs/fragmentation-2026-12-27-12z.md`,
 `../docs/fragmentation-2026-12-27-1454z.md`,
+`../docs/node1-direct-reclaim-2026-12-27.md`,
 `../docs/restart-teardown-hypothesis-2026-12-27.md`,
 `../docs/stall-research-2026-12-26.md` and
 `../deploy/RETROSPECTIVE-engine-stall-2026-12-26.md`.

@@ -2,7 +2,7 @@
 
 **Status:** untested (parked for revisit) · **Priority:** P3 · **Lever:** node VM knob (`shmem_enabled`) + pod restart
 
-**Evidence:** `../docs/fragmentation-2026-12-26.md`, `../docs/fragmentation-2026-12-27.md`, `../docs/fragmentation-2026-12-27-12z.md`, `../docs/fragmentation-2026-12-27-1454z.md`, `../docs/restart-teardown-hypothesis-2026-12-27.md`; `../README.md` -> "Boot stalls: KFD workqueue wedge"
+**Evidence:** `../docs/fragmentation-2026-12-26.md`, `../docs/fragmentation-2026-12-27.md`, `../docs/fragmentation-2026-12-27-12z.md`, `../docs/fragmentation-2026-12-27-1454z.md`, `../docs/node1-direct-reclaim-2026-12-27.md`, `../docs/restart-teardown-hypothesis-2026-12-27.md`; `../README.md` -> "Boot stalls: KFD workqueue wedge"
 
 ## Hypothesis
 
