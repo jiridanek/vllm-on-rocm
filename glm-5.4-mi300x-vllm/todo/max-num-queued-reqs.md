@@ -1,6 +1,6 @@
 # `--max-num-queued-reqs` admission cap
 
-**Status:** prepared (not run) · **Priority:** P1 · **Lever:** vLLM flag (restart)
+**Status:** applied 2026-12-27 (pass) · **Priority:** P1 · **Lever:** vLLM flag (restart)
 
 **Evidence:** `../docs/load-review-2026-12-26.md` recommendation 6; `../docs/load-scaling-evaluation-2026-12-26.md`
 
@@ -31,3 +31,18 @@ The waiting queue is unbounded (default `None`), so overload turns into minutes 
 - Arm: `../experiments/p1/arm2-max-num-queued-reqs.yaml` (+ `--max-num-queued-reqs 16`); dry-run passes; not applied.
 - Load probe: `tests/admission_probe.py` (24 concurrent requests; records 200/503).
 - Runbook: `../experiments/p1/README.md` (Arm B).
+
+## Result (2026-12-27)
+
+- Applied on top of arm A in gen 29 at 02:28:11Z
+  (`experiments/p1/arm2-on-arm1-max-num-queued-reqs.yaml`); the standalone
+  `arm2-max-num-queued-reqs.yaml` was not applied. KFD wedge 34m47s
+  (02:29:13->03:04:00Z), Ready 03:08:23Z.
+- `tests/admission_probe.py --concurrency 24 --requests 24` at 03:08:40Z:
+  **16 x 200** (median 4.62 s, range 2.52-5.29 s) and **8 x 503** (all 0.45 s,
+  "The engine is currently busy...").
+  `vllm:admission_rejections_total{reason="max_num_queued_reqs"}` 0 -> 8;
+  the tokens reason stayed 0. /health 200 before and after.
+- Afterwards (normal load) the 5/10/11-image probes returned 200/200/400, no 503.
+- **Verdict: pass.** Raw: `../experiments/p1/results/arm2-admission-24concurrent.json`.
+

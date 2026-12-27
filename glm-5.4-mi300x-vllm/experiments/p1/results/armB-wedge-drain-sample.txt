@@ -1,0 +1,21 @@
+Starting pod/sndgpuasw-mi300x-2-debug-cx667 ...
+To use host binaries, run `chroot /host`
+T0 2026-12-27T02:59:44Z
+MemFree:        2018527612 kB
+Unevictable:      243600 kB
+PageTables:        33880 kB
+cat: /sys/class/drm/card0/device/mem_info_vram_used: No such file or directory
+ 426295  426295 D    22.4 amdgpu_vram_mgr_del                  kworker/53:1+kfd_process_wq
+ 438984  438984 D    24.2 amdgpu_vram_mgr_del                  kworker/150:1+kfd_process_wq
+ 514107  514107 D    54.3 -                                    kworker/147:1+kfd_process_wq
+ 545375  545375 Dl    0.0 flush_workqueue                      vllm
+T1 2026-12-27T02:59:59Z
+MemFree:        2018600636 kB
+Unevictable:      243600 kB
+PageTables:        33988 kB
+cat: /sys/class/drm/card0/device/mem_info_vram_used: No such file or directory
+ 345645  345645 D    15.5 amdgpu_vram_mgr_del                  kworker/157:0+kfd_process_wq
+ 545375  545375 Dl    0.0 flush_workqueue                      vllm
+ 572103  572103 D     0.0 x64_sys_io_destroy                   lvm
+
+Removing debug pod ...

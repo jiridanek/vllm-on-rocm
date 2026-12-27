@@ -1,7 +1,6 @@
-# P1 arm A (prepared 2026-12-27, NOT applied): long-prefill-token-threshold.
+# P1 arm A (APPLIED 2026-12-27, gen 28; kept in gen 29): long-prefill-token-threshold.
 # Generated from ../manifests/02-deployment-1m-fp8-vision.yaml; only the flagged lines differ.
-# Apply only after go-ahead: oc apply -f experiments/p1/arm1-long-prefill-threshold.yaml
-# See experiments/p1/README.md for the runbook.
+# Result: experiments/p1/RESULTS-2026-12-27.md. Rollback: the vision manifest.
 apiVersion: apps/v1
 kind: Deployment
 metadata:

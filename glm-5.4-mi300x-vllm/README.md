@@ -41,7 +41,7 @@ rebase to a release tag expecting GLM-5.4 to load; see
 | Weight load | 282 shards, 726.7 GiB |
 | Weights + non-torch memory | ~97.6 GiB per GPU |
 | KV cache | ~725K BF16 tokens |
-| Vision-enabled KV pool (1M FP8, image:4 profiling) | 1,491,494 tokens (1.42x of 1M) |
+| Vision-enabled KV pool (1M FP8, image:10 profiling) | 1,490,927 tokens (1.42x of 1M) |
 | 8-way concurrent sustained decode (vision manifest, MTP=5) | 328.8 tok/s aggregate |
 | 252,990-token needle retrieval (vision manifest, 10/50/90%) | Passed in 49.5-59.7 s |
 | 409,867-token prompt re-sent after pool eviction (1 TiB CPU tier) | **3.4 s** warm vs 97-253 s cold |
@@ -107,7 +107,8 @@ script.
 | `docs/prefill-interference-2026-12-26.md` | Prefill-vs-decode starvation: the 28-min cold-prefix storm in the load review + a controlled probe (4.5x per-stream drop) |
 | `docs/load-scaling-evaluation-2026-12-26.md` | Evaluation of the vLLM-vs-llm-d load write-up: what holds, the corrections, and the unmeasured projections |
 | `todo/README.md` | Ranked mitigation backlog: one markdown per untested experiment |
-| `experiments/p1/README.md` | P1 experiment runbook: prepared arm manifests, DSH patch, probe scripts, the live queue alert |
+| `experiments/p1/README.md` | P1 experiment runbook: arm manifests, DSH patch, probe scripts, the live queue alert |
+| `experiments/p1/RESULTS-2026-12-27.md` | P1 applied 2026-12-27: boot wedges, arm A/B measurements, image cap 10, DSH preset cap |
 | `benchmarks/` | Raw benchmark JSON and methodology |
 
 ## Prerequisites
@@ -340,10 +341,16 @@ appears to creep upward across episodes (unverified):
 | zpd7g | 16+ min, no recovery -> node reboot (cure) |
 | n8j6w (first boot after the reboot) | ~17m22s, self-recovered |
 | thr97 (next rollout) | 22m39s (20:41:46->21:04:25Z), then tp:0->ep:0 in 0.5 s |
+| 7799cdd7d-8b9gh (P1 arm A, 2026-12-27) | 20m55s (01:58:41->02:19:36Z); Ready 02:21:01Z |
+| 65bf6c89fb-zjx86 (P1 arm B, 2026-12-27) | **34m47s** (02:29:13->03:04:00Z); Ready 03:08:23Z |
 
 Budget rung 1 (wait) at 25+ minutes before escalating. The startupProbe
 budget (~61 min = initialDelay 60 s + failureThreshold 360 x 10 s) gives
-ample headroom.
+ample headroom. The arm B boot on 2026-12-27 took 34m47s and self-resolved,
+so 25 min is not a hard ceiling: before escalating, check that
+`kfd_process_wq` workers are still turning over and MemFree has been
+released, then keep waiting (see `experiments/p1/RESULTS-2026-12-27.md`).
+Do not bounce the pod.
 
 Diagnosis playbook (all read-only, in the pod unless noted):
 
@@ -586,7 +593,11 @@ suspected but not confirmed. Untested mitigation candidates are tracked in
   prefill is itself a RUNNING request. A 61,078-token uncached prompt still
   dropped a 128-token decode from 50.4 to 11.3 tok/s (4.5x); 3.29% of ITL
   gaps in the 84-min review were >1 s (max 5 s). Chunking bounds work per
-  step, not step latency.
+  step, not step latency. P1 (2026-12-27, gen 29):
+  `--long-prefill-token-threshold 2048 --long-prefill-token-threshold-adaptive`
+  is live and roughly doubles the during-prefill chunk cadence (about 4.5x
+  average drop remains); `--max-num-queued-reqs 16` is live (24-burst: 16x200,
+  8x503 at 0.45 s) - see `experiments/p1/RESULTS-2026-12-27.md`.
 - **Trace the queueing to the host prefix tier.** In both storms the
   external prefix hit collapsed first (98.6% -> 10.9%; 99.7% -> 0-45%) while
   the same 329K-token prefix read 328,576 cached tokens before and after.
@@ -789,7 +800,10 @@ Rollback is `manifests/02-deployment-1m-fp8.yaml` (text-only, single request).
 
 ### Vision input
 
-- Drop `--language-model-only` and add `--limit-mm-per-prompt '{"image": 4, "video": 0}'`.
+- Drop `--language-model-only` and add `--limit-mm-per-prompt '{"image": 10, "video": 1}'`
+  (image cap raised 4 -> 10 on 2026-12-27: DSH over-4-image turns hit
+  `At most 4 image(s) may be provided in one prompt.`; 5 and 10 images now
+  return 200, 11 returns 400 `At most 10`).
 - **`VLLM_USE_RUST_FRONTEND=1` is required.** The `glm5next` multimodal processor
   refuses to initialize under the Python frontend
   (`ValueError: ... multimodal preprocessing requires the Rust frontend`), and the
@@ -803,7 +817,8 @@ Rollback is `manifests/02-deployment-1m-fp8.yaml` (text-only, single request).
   base manifests still reference `faf6be4f...` / `8bf5dc75...`.
 - Measured: KV pool 1,522,996 -> 1,491,494 tokens (-31,502, ~2%) after ViT
   weights and 4-image profiling; per-rank weight memory 98.53 GiB; boot unchanged
-  (~142 s weight load, pod Ready in ~4 min).
+  (~142 s weight load, pod Ready in ~4 min). Raising the image cap to 10 on
+  2026-12-27 gave 1,490,927 tokens (-567 more).
 - Grounding: a 64x64 split PNG ("Red and blue", 52 prompt tokens) and a 1280x720
   quadrant image (1,242 prompt tokens, crossing the 1,024-token `fused_q` chunk
   boundary) both answer correctly.
@@ -818,7 +833,7 @@ Rollback is `manifests/02-deployment-1m-fp8.yaml` (text-only, single request).
 
 ### Video input
 
-Enabled with `--limit-mm-per-prompt '{"image": 4, "video": 1}'` plus
+Enabled with `--limit-mm-per-prompt '{"image": 10, "video": 1}'` plus
 `--mm-processor-kwargs '{"videos_kwargs": {"max_image_tokens": 8192}}'`
 (validated 2026-12-26). The cap is mandatory: the processor's default
 `max_image_tokens` for video is 240,000 - a single long clip would eat a

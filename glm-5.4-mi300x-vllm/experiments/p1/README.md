@@ -1,14 +1,18 @@
 # P1 experiment runbook: GLM-5.4 prefill-storm mitigation (prepared 2026-12-27)
 
-Prepared after the 2026-12-26 prefill-starvation storms and the ECONNRESET
-episode. **Nothing in this directory has been applied to the Deployment.**
-The only P1 item already live is the queue alert in
-`manifests/07-monitoring.yaml` (applied 2026-12-27; it does not touch the pod).
+**Applied 2026-12-27.** Read [RESULTS-2026-12-27.md](RESULTS-2026-12-27.md) for
+what happened, the measurements and the verdicts. The Deployment is at
+generation 29 (pod `glm-5-4-65bf6c89fb-zjx86`):
+`--limit-mm-per-prompt '{"image": 10, "video": 1}'`,
+`--long-prefill-token-threshold 2048 --long-prefill-token-threshold-adaptive`
+and `--max-num-queued-reqs 16`. The DSH prompt-context cap is merged into the
+live web profile (preset `ptc`; new sessions). The queue alert is live.
+This file is the original procedure; the status table below is current.
 
-State at preparation: Deployment `glm-5-4`, pod `glm-5-4-5b9797f9db-thr97`,
-1/1 Ready, 0 restarts; 0 running / 0 waiting (idle); live args equal the
-vision manifest exactly; `--max-num-batched-tokens 8192`, no
-`--long-prefill-token-threshold`, no `--max-num-queued-reqs`.
+State at preparation (the baseline): Deployment `glm-5-4`, pod
+`glm-5-4-5b9797f9db-thr97`, 1/1 Ready, 0 restarts; 0 running / 0 waiting
+(idle); live args equal the vision manifest exactly; `--max-num-batched-tokens
+8192`, no `--long-prefill-token-threshold`, no `--max-num-queued-reqs`.
 
 ## Baseline taken at preparation (idle)
 
@@ -24,21 +28,25 @@ vision manifest exactly; `--max-num-batched-tokens 8192`, no
 
 ## P1 status at a glance
 
-| P1 item | Lever | Prepared artifact | Applied? |
+| P1 item | Lever | Artifact | State 2026-12-27 |
 | --- | --- | --- | --- |
-| long-prefill-token-threshold | server flag + restart | `arm1-long-prefill-threshold.yaml` | no |
-| max-num-queued-reqs | server flag + restart | `arm2-max-num-queued-reqs.yaml` | no |
-| prompt-context cap | DSH client config | `dsh-compaction-cap.patch.yml` | no |
-| host-tier miss diagnosis | read-only metrics | `../../tests/host_tier_probe.py` | script tested |
-| wait alert | monitoring rule | `manifests/07-monitoring.yaml` `GLM54QueueBacklog` | **yes** |
+| long-prefill-token-threshold | server flag + restart | `arm1-long-prefill-threshold.yaml` | **applied gen 28, kept in gen 29**. Partial: 47.8 tok/s with a 61k prefill vs 217 idle (4.5x); <=2x not met. |
+| max-num-queued-reqs | server flag + restart | `arm2-on-arm1-max-num-queued-reqs.yaml` (standalone `arm2-max-num-queued-reqs.yaml` not applied) | **applied gen 29** - pass: 16x200 / 8x503 at 0.45 s in the 24-burst |
+| prompt-context cap | DSH client config | `dsh-compaction-cap.patch.yml` | **applied** via a `preset-ptc` override (new sessions) |
+| host-tier miss diagnosis | read-only metrics | `../../tests/host_tier_probe.py` | 42 samples run 02:21-02:28Z during arm A; no storm, diagnosis open |
+| wait alert | monitoring rule | `manifests/07-monitoring.yaml` `GLM54QueueBacklog` | **yes** (live since 01:45Z) |
 
 ## Rules of engagement
 
 - One variable per restart. Do not combine arms until each has passed alone.
+  What actually happened: arm A was measured alone and kept as a partial
+  result, then arm B was applied on top in the next restart (gen 29).
 - Each restart costs 4-25 min (KFD boot wedge) and drops the 1024 GiB host
   prefix tier, so expect a 15-30 min cold-prefix storm after boot.
-- Do not restart a pod in the KFD wedge; wait up to 25 min (README, Boot
-  stalls: KFD workqueue wedge). Use `oc rollout status` or watch the logs.
+- Do not restart a pod in the KFD wedge; wait (README, Boot stalls: KFD
+  workqueue wedge). Use `oc rollout status` or watch the logs. The 2026-12-27
+  arm B boot wedged for 34m47s and self-resolved; the old 25-minute budget was
+  exceeded - see RESULTS for the drain check.
 - Record the result in the matching `../../todo/*.md` file. A failed arm goes
   into the README's What did not work section.
 
@@ -73,7 +81,8 @@ and wait through the same boot cycle.
 ## Arm B - `--max-num-queued-reqs` (restart)
 
 Artifact: `arm2-max-num-queued-reqs.yaml` = the vision manifest plus
-`--max-num-queued-reqs 16` (8 running + 8 queued).
+`--max-num-queued-reqs 16` (8 running + 8 queued). What was actually applied
+is `arm2-on-arm1-max-num-queued-reqs.yaml` (keeps the arm A flags), gen 29.
 
 ```
 oc get deploy -n jdanek glm-5-4 -o yaml > /tmp/glm54-before-arm2.yaml
@@ -93,8 +102,15 @@ back off (DSH retryPolicy maxRetries is 50; see `client-retry-policy.md`).
 
 ## P1-3 - prompt/context cap (client only, no restart)
 
-Prepared: `dsh-compaction-cap.patch.yml` (an entry for the DSH web profile's
-`cordis.patch.yml`, id `compaction-basic`). **Not merged into the profile.**
+**Applied 2026-12-27 - the prepared approach was wrong and was fixed.**
+`id: compaction-basic` is the disabled host-plane row; the live plugin is the
+preset-owned row inside `preset-ptc` (the web-app bundle disables the host
+row). The profile patch now overrides the whole `preset-ptc` declaration with
+that nested plugin configured. `dsh-compaction-cap.patch.yml` was rewritten
+to the actual override; backup is
+`~/.dsh/profiles/web/cordis.patch.yml.bak-p1-2026-12-27`. Existing sessions
+keep the preset revision they started with, so the cap applies to new
+sessions. See RESULTS-2026-12-27.md.
 
 DSH's default trigger is `floor(min(W*0.8, W - O - B))` =
 `min(838860, 1048576-131072-65536)` = 838,860 tokens for this route, so the

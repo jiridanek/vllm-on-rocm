@@ -1,7 +1,7 @@
-# P1 arm B (prepared 2026-12-27, NOT applied): max-num-queued-reqs admission cap.
+# P1 arm B alone (NOT applied by itself): max-num-queued-reqs admission cap.
 # Generated from ../manifests/02-deployment-1m-fp8-vision.yaml; only the flagged line differs.
-# Apply only after go-ahead: oc apply -f experiments/p1/arm2-max-num-queued-reqs.yaml
-# See experiments/p1/README.md for the runbook.
+# On 2026-12-27 arm B was applied on top of arm A via
+# arm2-on-arm1-max-num-queued-reqs.yaml. See RESULTS-2026-12-27.md.
 apiVersion: apps/v1
 kind: Deployment
 metadata:

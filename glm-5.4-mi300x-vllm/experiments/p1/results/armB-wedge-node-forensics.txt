@@ -1,0 +1,23 @@
+Starting pod/sndgpuasw-mi300x-2-debug-fnhdb ...
+To use host binaries, run `chroot /host`
+=== date
+2026-12-27T02:59:34Z
+ 02:59:34 up  8:32,  0 users,  load average: 8.36, 8.42, 10.70
+=== dmesg_hung_tail
+[Sat Dec 26 20:43:59 2026] INFO: task vllm:166431 blocked for more than 122 seconds.
+[Sat Dec 26 20:43:59 2026] "echo 0 > /proc/sys/kernel/hung_task_timeout_secs" disables this message.
+[Sat Dec 26 20:43:59 2026]  __flush_workqueue+0x139/0x400
+[Sat Dec 26 20:43:59 2026]  kfd_create_process+0x54/0x2c0 [amdgpu]
+[Sat Dec 26 20:43:59 2026]  kfd_open+0x31/0xc0 [amdgpu]
+[Sat Dec 26 20:46:02 2026] INFO: task vllm:166431 blocked for more than 245 seconds.
+[Sat Dec 26 20:46:02 2026] "echo 0 > /proc/sys/kernel/hung_task_timeout_secs" disables this message.
+[Sat Dec 26 20:46:02 2026]  __flush_workqueue+0x139/0x400
+[Sat Dec 26 20:46:02 2026]  kfd_create_process+0x54/0x2c0 [amdgpu]
+[Sat Dec 26 20:46:02 2026]  kfd_open+0x31/0xc0 [amdgpu]
+=== d_state
+ 545375 Dl    0.0 flush_workqueue                  vllm            /usr/bin/python3.14 /usr/local/bin/vllm serve /modelcache/GLM-5.4-FP8 --served-model-name zai-org/GLM-5.4-FP8 --host 0.0.0.0 --port 8
+=== kfd_procids
+
+=== done
+
+Removing debug pod ...

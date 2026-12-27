@@ -1,10 +1,12 @@
 # GLM-5.4 mitigation backlog (2026-12-27)
 
 One markdown file per mitigation experiment, collected after the
-2026-12-26 prefill-starvation storms and the ECONNRESET episode. **Four P1
-entries are prepared (2026-12-27) - see `../experiments/p1/README.md` - but not
-run; the fifth (queue alert) is live.** Everything else is untested. They are
-ideas, not findings.
+2026-12-26 prefill-starvation storms and the ECONNRESET episode. **P1 was
+implemented 2026-12-27 (Deployment gen 29): long-prefill threshold (partial
+pass), max-num-queued-reqs (pass) and the DSH prompt-context cap (new ptc
+sessions) are live; the queue alert is live; the host-tier probe ran but the
+diagnosis is still open. Results: `../experiments/p1/RESULTS-2026-12-27.md`.**
+Everything else is untested. They are ideas, not findings.
 
 The first five came from `../docs/load-scaling-evaluation-2026-12-26.md`; the
 rest were added from the load review, the Qwen-3.8 lessons, the fragmentation

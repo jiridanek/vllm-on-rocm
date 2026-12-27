@@ -1,6 +1,6 @@
 # Prompt / context cap (client compaction)
 
-**Status:** prepared (not run) · **Priority:** P1 · **Lever:** client policy
+**Status:** applied 2026-12-27 (live for new ptc sessions) · **Priority:** P1 · **Lever:** client policy
 
 **Evidence:** `../docs/load-review-2026-12-26.md` (avg prompt 226.7K); session `969e2428` turn 32 usage 329,355 tokens
 
@@ -31,5 +31,14 @@ Cold-prefill cost is linear in prompt tokens. Mean loaded prompt is 226.7K and t
 - Prepared DSH profile patch: `../experiments/p1/dsh-compaction-cap.patch.yml`.
   It sets `thresholdRatio: 0.2` for `rocm-glm54` / `zai-org/GLM-5.4-FP8`:
   floor(209715) tokens vs the default 838860.
-- Not merged into `~/.dsh/profiles/web/cordis.patch.yml`; apply only after go-ahead.
-- Runbook: `../experiments/p1/README.md` (P1-3).
+- **Applied 2026-12-27** to the live `~/.dsh/profiles/web/cordis.patch.yml`
+  (backup `~/.dsh/profiles/web/cordis.patch.yml.bak-p1-2026-12-27`). The
+  prepared `- id: compaction-basic` row was wrong: that is the disabled
+  host-plane row; the live plugin is preset-owned. The applied patch overrides
+  the whole `preset-ptc` declaration and sets `modelPolicies` on its nested
+  `compaction-basic`. Threshold 209,715 tokens (was 838,860). HMR watches the
+  profile patch and `preset-ptc` stays active; existing sessions keep the
+  preset revision they started with, so the cap applies to new ptc sessions.
+  Only `ptc` was touched; the other presets are unchanged.
+- Runbook: `../experiments/p1/README.md` (P1-3) and
+  `../experiments/p1/RESULTS-2026-12-27.md`.

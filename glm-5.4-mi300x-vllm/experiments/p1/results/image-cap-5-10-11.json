@@ -1,0 +1,47 @@
+[
+  {
+    "images": 5,
+    "status": 200,
+    "elapsed_s": 0.77,
+    "usage": {
+      "prompt_tokens": 110,
+      "total_tokens": 113,
+      "completion_tokens": 3,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      }
+    },
+    "content": "ok",
+    "error": null
+  },
+  {
+    "images": 10,
+    "status": 200,
+    "elapsed_s": 0.71,
+    "usage": {
+      "prompt_tokens": 200,
+      "total_tokens": 203,
+      "completion_tokens": 3,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      }
+    },
+    "content": "ok",
+    "error": null
+  },
+  {
+    "images": 11,
+    "status": 400,
+    "elapsed_s": 0.37,
+    "usage": null,
+    "content": null,
+    "error": {
+      "error": {
+        "message": "At most 10 image(s) may be provided in one prompt.",
+        "type": "BadRequestError",
+        "param": null,
+        "code": 400
+      }
+    }
+  }
+]

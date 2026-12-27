@@ -1,6 +1,6 @@
 # Diagnose the external prefix-hit collapse
 
-**Status:** prepared (not run) · **Priority:** P1 · **Lever:** measurement
+**Status:** probe run 2026-12-27 during arm A; diagnosis open (no storm) · **Priority:** P1 · **Lever:** measurement
 
 **Evidence:** `../docs/load-review-2026-12-26.md`; 2026-12-26 22:42-22:55Z storm logs
 
@@ -33,3 +33,12 @@ The storms start when external (host-tier) prefix hit collapses - 98.6% -> 10.9%
   some low periods have prompt=0 and lookup=0/load=0. A hit ratio only means
   something when queries > 0.
 - Runbook: `../experiments/p1/README.md` (P1-4).
+
+## Result (2026-12-27)
+
+- `tests/host_tier_probe.py` ran 02:21:18-02:28:08Z (42 samples) through arm A
+  boot and its prefill probes: `../experiments/p1/results/arm1-host-tier-probe.jsonl`.
+- Controlled probe traffic: 865,415 prompt tokens, 865,415 external queries and
+  **0 external hits** (unique nonces, so expected); waiting 0, host_cached 0.
+  That is a cold-cache test, not the host-tier miss; it does not diagnose the
+  storm. Re-run during the next real storm.

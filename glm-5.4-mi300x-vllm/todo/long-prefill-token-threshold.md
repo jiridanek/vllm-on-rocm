@@ -1,6 +1,6 @@
 # `--long-prefill-token-threshold` (cap one prompt's prefill chunk)
 
-**Status:** prepared (not run) · **Priority:** P1 · **Lever:** vLLM flag (restart)
+**Status:** applied 2026-12-27 (partial: cadence ~2x better, <=2x target not met; kept live) · **Priority:** P1 · **Lever:** vLLM flag (restart)
 
 **Evidence:** `../docs/prefill-interference-2026-12-26.md`, `../docs/load-scaling-evaluation-2026-12-26.md`
 
@@ -35,3 +35,25 @@ A long prompt in chunked prefill competes with running decodes for the 8192-toke
 - Measurement: `tests/prefill_interference.py`.
 - Runbook: `../experiments/p1/README.md` (Arm A).
 - Baseline 2026-12-27 01:43Z (idle, 4 reps): decode 221.7-224.7 tok/s alone; with a 61k uncached prefill 3/4 streams fell to 12.6 tok/s (17.8x) and 1/4 waited (TTFT 10.11 s). Raw JSON in `../experiments/p1/baseline-prefill-4rep-2026-12-27.json`.
+
+## Result (2026-12-27)
+
+- Applied with the image-cap fix in gen 28 at 01:57Z; KFD wedge 20m55s
+  (01:58:41->02:19:36Z), Ready 02:21:01Z. Kept in gen 29.
+- The original 0.5 s-lead probe raced the big prompt's tokenization (3.2-5.6 s
+  before it reached the engine). Added `--sync-metrics` to
+  `tests/prefill_interference.py` (waits for `vllm:num_requests_running >= 1`).
+- 4 synced reps, idle baseline 217.4 tok/s: with 61k prefill 47.8 / 47.9 /
+  31.3 / 30.9 tok/s (median 47.8, **4.5x** vs idle; TTFT 3.52-5.43 s). The
+  unsynced runs were bimodal (7 slow at 11.9-12.0, 3 fast when the decode beat
+  the big prompt).
+- Chunk cadence during the prefill: pre-arm slow reps got 8-9 of 25 decode
+  chunks (~0.9/s); after arm A 16/25 in the unsynced slow runs (~1.5/s) and
+  4-6 chunks in the shorter synced window (~1.7-1.85/s). The adaptive floor
+  makes the cap `max(2048, 8192/2)=4096`, so prefill still dominates the step.
+- Idle decode 218.1-222.7 tok/s vs 221.7-224.7 before: no meaningful regression.
+- **Verdict: partial pass, kept live.** It improves during-prefill cadence but
+  the average decode rate with prefill is still 4.5x below idle (<=2x target not
+  met). Next try if a restart is justified: lower threshold without the
+  adaptive floor (512-1024). Full details: `../experiments/p1/RESULTS-2026-12-27.md`.
+

@@ -90,6 +90,43 @@ def filler(lines):
         % (i, i * 7919 % 104729) for i in range(lines))
 
 
+def metric_sum(text, name):
+    total = 0.0
+    found = False
+    for line in text.splitlines():
+        if line.startswith('#') or not line.startswith(name):
+            continue
+        if len(line) > len(name) and line[len(name)] not in '{ ':
+            continue
+        try:
+            total += float(line.rsplit(' ', 1)[-1])
+            found = True
+        except ValueError:
+            pass
+    return total if found else None
+
+
+def fetch_metrics(ctx, url):
+    try:
+        with urllib.request.urlopen(url, timeout=5, context=ctx) as resp:
+            return resp.read().decode('utf-8', 'replace')
+    except Exception:
+        return None
+
+
+def wait_prefill_running(ctx, metrics_url, timeout):
+    '''Wait until the big request is actually in the engine, not still tokenizing.'''
+    t0 = time.monotonic()
+    while time.monotonic() - t0 < timeout:
+        text = fetch_metrics(ctx, metrics_url)
+        if text is not None:
+            running = metric_sum(text, 'vllm:num_requests_running') or 0.0
+            if running >= 1.0:
+                return time.monotonic() - t0
+        time.sleep(0.05)
+    return None
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--base-url', default='https://glm-5-4-jdanek.apps.sndgpuasw.cat.mvbp-cloud.com/v1')
@@ -100,11 +137,20 @@ def main():
     ap.add_argument('--reps', type=int, default=2)
     ap.add_argument('--timeout', type=float, default=900)
     ap.add_argument('--output-json', default=None)
+    ap.add_argument('--lead-in', type=float, default=0.5,
+                    help='seconds between starting the big prefill and the decode (default 0.5)')
+    ap.add_argument('--sync-metrics', action='store_true',
+                    help='wait until vllm:num_requests_running >= 1 before the decode, then --lead-in')
+    ap.add_argument('--sync-timeout', type=float, default=15.0)
     args = ap.parse_args()
 
     key = open(args.key_file).read().strip()
     ctx = ssl.create_default_context()
     url = args.base_url.rstrip('/') + '/chat/completions'
+    metrics_url = args.base_url.rstrip('/')
+    if metrics_url.endswith('/v1'):
+        metrics_url = metrics_url[:-3]
+    metrics_url += '/metrics'
     decode_text = filler(15) + '\nNow count from one to one hundred slowly, writing each number as a word, separated by commas.'
     big_text = filler(args.big_lines) + '\nReply with the single word: done.'
     out = []
@@ -124,7 +170,14 @@ def main():
                                    1, args.timeout))
         th = threading.Thread(target=run_big)
         th.start()
-        time.sleep(0.5)
+        sync_s = None
+        if args.sync_metrics:
+            sync_s = wait_prefill_running(ctx, metrics_url, args.sync_timeout)
+            if sync_s is None:
+                print('WARNING: did not see vllm:num_requests_running >= 1 within %.1fs'
+                      % args.sync_timeout, flush=True)
+        if args.lead_in > 0:
+            time.sleep(args.lead_in)
         rec = stream_chat(ctx, url, key, args.model,
                           '[probe %s] ' % uuid.uuid4().hex[:8] + decode_text,
                           args.max_tokens, args.timeout)
@@ -135,6 +188,7 @@ def main():
         s['prefill_ttft_s'] = bs['ttft_s']
         s['prefill_total_s'] = bs['total_s']
         s['decode_chunks_before_prefill_end'] = sum(1 for t in rec['times'] if t <= big['end'])
+        s['prefill_sync_s'] = None if sync_s is None else round(sync_s, 2)
         print('with_prefill', json.dumps(s), flush=True)
         print('big', json.dumps(bs), flush=True)
 
