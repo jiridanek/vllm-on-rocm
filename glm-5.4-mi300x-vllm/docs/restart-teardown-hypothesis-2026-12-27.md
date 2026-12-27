@@ -47,6 +47,21 @@ reducing that page count actually reduces teardown time or the KFD wall, and
 whether the RHCOS kernel + AMDGPU `pin_user_pages` path handles compound
 shmem pages correctly. Neither has been tested.
 
+Two cautions about the causal step:
+
+- `Mlocked` / `Unevictable` at 12:20Z were only about 0.24 GiB, not 1 TiB.
+  That does not by itself disprove pinning (FOLL_PIN accounting differs), but
+  our data do not show that the 1 TiB tier is actually pinned or registered for
+  KFD; the earlier note said pinning was best-effort `cudaHostRegister` with
+  success not proven. It is also not established whether `kfd_process_wq`
+  must unpin those pages or whether ordinary process-exit page-table teardown
+  removes them.
+- At 30 minutes into the arm-B wedge, host `PageTables` had already fallen from
+  2.2 GiB to ~33 MiB while the `kfd_process_wq` workers were still in
+  `amdgpu_vram_mgr_del`. That suggests the remaining wedge tail at that sample
+  was VRAM buffer/queue teardown, not host PTE release. Without samples from
+  the first minutes we do not know when the page-table drop happened.
+
 ## Partial evidence from the P1 arm B wedge
 
 Pod `glm-5-4-65bf6c89fb-zjx86` (generation 29) started 02:29:01Z and wedged
