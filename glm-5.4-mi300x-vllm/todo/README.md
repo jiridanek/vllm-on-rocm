@@ -46,6 +46,14 @@ result in its file, and move anything that failed into `../README.md` ->
 | [second-replica-pd.md](second-replica-pd.md) | hardware | Second GPU node; EPP routing; P/D disaggregation |
 | [vllm-037-upgrade.md](vllm-037-upgrade.md) | upgrade (blocked) | v0.37+ once GLM-5.4 is upstream |
 
+## Revisit
+
+Parked candidates; pick them up when the relevant symptom is back.
+
+| File | Lever | What it tests |
+| --- | --- | --- |
+| [shmem-thp-offload.md](shmem-thp-offload.md) | node VM knob (`shmem_enabled`) + restart | Back the 1 TiB KV-offload tier with 2 MiB shmem hugepages instead of 4 KiB pages (today `[never]` by policy) to cut KFD teardown work |
+
 ## Not in this directory
 
 Already tried and closed, or not worth trying again: `../README.md` ->
@@ -53,4 +61,5 @@ Already tried and closed, or not worth trying again: `../README.md` ->
 the entries is in `../docs/load-review-2026-12-26.md`,
 `../docs/prefill-interference-2026-12-26.md`, `../docs/load-scaling-evaluation-2026-12-26.md`,
 `../docs/lessons-from-qwen-3.8.md`, `../docs/fragmentation-2026-12-26.md`,
-`../docs/stall-research-2026-12-26.md` and `../deploy/RETROSPECTIVE-engine-stall-2026-12-26.md`.
+`../docs/fragmentation-2026-12-27.md`, `../docs/stall-research-2026-12-26.md` and
+`../deploy/RETROSPECTIVE-engine-stall-2026-12-26.md`.
