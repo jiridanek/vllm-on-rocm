@@ -2,7 +2,7 @@
 
 **Status:** untested (parked for revisit) · **Priority:** P3 · **Lever:** node VM knob (`shmem_enabled`) + pod restart
 
-**Evidence:** `../docs/fragmentation-2026-12-26.md`, `../docs/fragmentation-2026-12-27.md`, `../docs/fragmentation-2026-12-27-12z.md`; `../README.md` -> "Boot stalls: KFD workqueue wedge"
+**Evidence:** `../docs/fragmentation-2026-12-26.md`, `../docs/fragmentation-2026-12-27.md`, `../docs/fragmentation-2026-12-27-12z.md`, `../docs/fragmentation-restart-boundary-2026-12-27.md`; `../README.md` -> "Boot stalls: KFD workqueue wedge"
 
 ## Hypothesis
 
@@ -60,6 +60,11 @@ shown.
 
 ## Notes
 
+- **Scope of the baseline:** the three host-memory checks on 12-26/12-27 are
+  steady-state snapshots; they do not test the restart relinquish/reacquire
+  window where the KFD wedge happens. That boundary hypothesis is still open
+  (see `../docs/fragmentation-restart-boundary-2026-12-27.md`) and needs a
+  planned-restart capture before this lever can be judged.
 - Per-node VM policy, not a vLLM flag. The 128 GiB mapping comes from
   `SharedOffloadRegion`; vLLM does not call `MADV_HUGEPAGE` on it (grep
   2026-12-26).

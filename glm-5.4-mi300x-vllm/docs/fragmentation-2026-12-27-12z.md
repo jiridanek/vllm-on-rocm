@@ -17,6 +17,13 @@ serving on the current pod; it is not pure same-pod aging.
 Baselines: [fragmentation-2026-12-26.md](fragmentation-2026-12-26.md) and
 [fragmentation-2026-12-27.md](fragmentation-2026-12-27.md).
 
+**Scope:** this is a steady-state snapshot before the next restart. It does
+not measure the relinquish/reacquire window and cannot confirm or refute the
+hypothesis that restart-boundary fragmentation stalls the GPU release and
+reacquisition. See
+[fragmentation-restart-boundary-2026-12-27.md](fragmentation-restart-boundary-2026-12-27.md)
+for that open hypothesis and the boundary-time measurement plan.
+
 ## Verdict
 
 **The high-order pool has eroded further, but the node is not yet out of

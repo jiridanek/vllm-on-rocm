@@ -105,6 +105,7 @@ script.
 | `docs/fragmentation-2026-12-26.md` | Memory-fragmentation measurements for the KFD wedge: buddyinfo, THP/shmem policy, page tables, IOMMU |
 | `docs/fragmentation-2026-12-27.md` | Re-check after 3h20m serving: order-10 free blocks down 6.4 GiB (98.5% -> 95.4% of MemFree in >= 2 MiB), still healthy; compaction 0 |
 | `docs/fragmentation-2026-12-27-12z.md` | Third check after P1 rollouts (gen29, 9h51m): order-10 down another 12.8 GiB to 32,032-32,036 blocks; 91.8-91.9% of MemFree in >= 2 MiB, compaction/THP fallback still 0; watch |
+| `docs/fragmentation-restart-boundary-2026-12-27.md` | Scope correction: steady-state checks do not test the relinquish/reacquire restart boundary; records the partial arm-B wedge evidence and the measurement plan |
 | `docs/prefill-interference-2026-12-26.md` | Prefill-vs-decode starvation: the 28-min cold-prefix storm in the load review + a controlled probe (4.5x per-stream drop) |
 | `docs/load-scaling-evaluation-2026-12-26.md` | Evaluation of the vLLM-vs-llm-d load write-up: what holds, the corrections, and the unmeasured projections |
 | `docs/glm-5.3-deployment-comparison.md` | Live comparison with 5.3: two 5.4 follow-up candidates (resource requests, shared-expert fusion) and the 5.3 practices not to copy |
@@ -391,9 +392,11 @@ Before escalating, check whether KFD is draining (read-only): sample
 counters -> the drain is in progress; keep waiting. Flat for 60 s with the
 threads in `D` at 0% CPU -> likely a true KFD deadlock -> node reboot.
 
-**Fragmentation hypothesis: measured 2026-12-26, not supported.** Repeated
-1 TiB prefault + 705 GiB weight-load cycles were suspected to fragment 2 MiB
-hugepages into 4 KiB pages. At 22:42Z the buddy allocator was healthy (36,954
+**Steady-state fragmentation: measured 2026-12-26, not supported. The
+restart-boundary hypothesis is not tested by these samples** — see
+[fragmentation-restart-boundary-2026-12-27.md](docs/fragmentation-restart-boundary-2026-12-27.md).
+Repeated 1 TiB prefault + 705 GiB weight-load cycles were suspected to
+fragment 2 MiB hugepages into 4 KiB pages. At 22:42Z the buddy allocator was healthy (36,954
 order-10 blocks = 144.4 GiB, 98.5% of the 146.8 GiB MemFree; compact_* counters
 0) - but `transparent_hugepage/shmem_enabled` is `[never]`, so the KV-offload
 shmem tier is 4 KiB-backed from the start (`ShmemHugePages` 0; PageTables
@@ -407,7 +410,7 @@ Re-checked 2026-12-27 01:47-01:50Z after 3h20m of serving (same pod): the
 order-10 pool is 35,300-35,326 blocks (137.9-138.0 GiB) and 95.3-95.4% of
 MemFree is still in blocks >= 2 MiB (was 98.5%) - a 6.4 GiB drift into
 sub-2 MiB free, but `compact_*` counters are still 0 and `thp_fault_fallback`
-is still 0. Still not fragmented: `docs/fragmentation-2026-12-27.md`.
+is still 0. Not fragmented at that instant: `docs/fragmentation-2026-12-27.md`.
 
 A third check at 12:20-12:21Z, after the P1 rollouts and 9h51m on generation
 29, found order-10 **32,032-32,036 blocks (125.1 GiB)** and **91.8-91.9% of
@@ -415,7 +418,10 @@ MemFree** in blocks >= 2 MiB; sub-2 MiB free grew to 11.0-11.2 GiB. `compact_*`
 and `thp_fault_fallback` remain 0, MemAvailable is ~856 GiB, so there is still
 no allocation-failure pressure, but the high-order share keeps falling
 (98.5% -> 95.4% -> 91.9%) and should be watched. Full numbers:
-`docs/fragmentation-2026-12-27-12z.md`.
+`docs/fragmentation-2026-12-27-12z.md`. These are all steady-state snapshots
+while a pod is serving; none samples the relinquish/reacquire window at a
+restart. That boundary-time measurement is still open and needs a planned
+restart (see `docs/fragmentation-restart-boundary-2026-12-27.md`).
 
 The node currently runs `transparent_hugepage=always` (`[always] madvise
 never`, measured 2026-12-26); the AMD kernel team recommends `never` on MI300
@@ -704,7 +710,8 @@ suspected but not confirmed. Untested mitigation candidates are tracked in
   across four episodes; a GPU reset did not release it, a node reboot did.
   See "Boot stalls: KFD workqueue wedge" for the playbook. The old
   cleanup/RCCL candidates are closed.
-- **Memory fragmentation was ruled out for the KFD wedge** (node2, 22:42-22:46Z):
+- **Steady-state memory fragmentation is not supported as the KFD wedge cause;
+  the restart-boundary hypothesis is still open** (node2, 22:42-22:46Z):
   order-10 blocks = 36,954 = 144.4 GiB = 98.5% of MemFree; `compact_*`
   counters 0; no IOMMU group (so `iommu=pt` is irrelevant); THP anon
   `[always]`, shmem THP `[never]`; Shmem 1.01x the 1024 GiB flag. Do not
@@ -716,7 +723,9 @@ suspected but not confirmed. Untested mitigation candidates are tracked in
   32,032-32,036 order-10 blocks (125.1 GiB) and 91.8-91.9% of MemFree in
   >= 2 MiB - further erosion (98.5 -> 95.4 -> 91.9%) but compaction and THP
   fallback still 0; watch, do not change THP/compaction yet
-  (`docs/fragmentation-2026-12-27-12z.md`).
+  (`docs/fragmentation-2026-12-27-12z.md`). **All three are steady-state
+  snapshots before a restart; they do not test the relinquish/reacquire
+  window. See `docs/fragmentation-restart-boundary-2026-12-27.md`.**
 - **`py-spy` and `gdb` are not in the image** - py-spy 0.4.4 was staged at
   `/modelcache/bin/py-spy` (model PVC) and `deploy/capture-hang-forensics.sh`
   uses it with `--native`; gdb is still absent.
