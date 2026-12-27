@@ -11,11 +11,20 @@
 #     - provider: rocm-glm54
 #       model: zai-org/GLM-5.4-FP8
 #       thresholdRatio: 0.2
-# -> floor(1048576 * 0.2) = 209,715 tokens (default 0.8 = 838,860); retainRatio
-# stays 0.16. Active for new ptc sessions; existing sessions keep their preset
-# revision. Backup: ~/.dsh/profiles/web/cordis.patch.yml.bak-p1-2026-12-27.
+#       retainRatio: 0.05
+# Trigger floor(min(1048576*0.2, ...)) = 209,715 tokens (default 0.8 = 838,860).
+# Retain budget = floor((1048576-131072)*0.05) = 45,875 tokens (was 146,800).
 #
-# Revert: restore that backup (or delete the `- id: preset-ptc` entry).
+# The first apply (0.2 with default retainRatio 0.16) was unachievable: fixed
+# prompt/tools overhead ~114,950 + retained 146,800 = 261,750, already above
+# 209,715. Every step then tried to summarise only the residual ~2,082-token
+# span and failed the shrink check ('summary is not smaller than the shadowed
+# content'). 0.05 leaves an expected floor ~160,825, ~49k under the trigger.
+# Backups: ~/.dsh/profiles/web/cordis.patch.yml.bak-p1-2026-12-27 (pre-P1) and
+# ...bak-p1-2026-12-27-2 (the 0.2-only / 0.06 fixes). Agents already running
+# keep the preset revision they started with until reloaded/restarted.
+#
+# Revert: restore the pre-P1 backup (or delete the `- id: preset-ptc` entry).
 
 - id: preset-ptc
   name: '@deepseek-ai/dsh-agent-preset'
@@ -94,6 +103,7 @@
                 - provider: rocm-glm54
                   model: zai-org/GLM-5.4-FP8
                   thresholdRatio: 0.2
+                  retainRatio: 0.05
             name: '@deepseek-ai/dsh-compaction-basic'
           - id: command-compact
             name: '@deepseek-ai/dsh-command-compact'

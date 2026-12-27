@@ -1,6 +1,6 @@
 # Prompt / context cap (client compaction)
 
-**Status:** applied 2026-12-27 (live for new ptc sessions) · **Priority:** P1 · **Lever:** client policy
+**Status:** applied 2026-12-27, fixed 11:37Z (retainRatio 0.05 after a compaction loop; new ptc agents) · **Priority:** P1 · **Lever:** client policy
 
 **Evidence:** `../docs/load-review-2026-12-26.md` (avg prompt 226.7K); session `969e2428` turn 32 usage 329,355 tokens
 
@@ -40,5 +40,15 @@ Cold-prefill cost is linear in prompt tokens. Mean loaded prompt is 226.7K and t
   profile patch and `preset-ptc` stays active; existing sessions keep the
   preset revision they started with, so the cap applies to new ptc sessions.
   Only `ptc` was touched; the other presets are unchanged.
+- **Regression 10:17-11:37Z, fixed 11:37Z.** With default `retainRatio: 0.16`
+  (146,800) and ~114,950 fixed ptc prompt/tools overhead the compaction floor
+  was ~261,750 > 209,715 trigger: live ptc sessions compacted to ~261-271k,
+  re-triggered every step, and failed with `summary is not smaller than the
+  shadowed content (2082 estimated framed tokens >= 2082)` - dozens of failed
+  attempts across six sessions. Added `retainRatio: 0.05` (retain 45,875;
+  expected floor ~160,825, ~49k below threshold); backup
+  `~/.dsh/profiles/web/cordis.patch.yml.bak-p1-2026-12-27-2`. Agents already
+  running keep the old revision until reloaded/restarted; the fixed policy was
+  not yet validated on a fresh agent.
 - Runbook: `../experiments/p1/README.md` (P1-3) and
   `../experiments/p1/RESULTS-2026-12-27.md`.

@@ -102,21 +102,29 @@ back off (DSH retryPolicy maxRetries is 50; see `client-retry-policy.md`).
 
 ## P1-3 - prompt/context cap (client only, no restart)
 
-**Applied 2026-12-27 - the prepared approach was wrong and was fixed.**
-`id: compaction-basic` is the disabled host-plane row; the live plugin is the
-preset-owned row inside `preset-ptc` (the web-app bundle disables the host
-row). The profile patch now overrides the whole `preset-ptc` declaration with
-that nested plugin configured. `dsh-compaction-cap.patch.yml` was rewritten
-to the actual override; backup is
-`~/.dsh/profiles/web/cordis.patch.yml.bak-p1-2026-12-27`. Existing sessions
-keep the preset revision they started with, so the cap applies to new
-sessions. See RESULTS-2026-12-27.md.
+**Applied 2026-12-27 - the prepared approach was wrong, then the first
+threshold caused compaction spam; both fixed.** `id: compaction-basic` is the
+disabled host-plane row; the live plugin is the preset-owned row inside
+`preset-ptc` (the web-app bundle disables the host row). The profile patch now
+overrides the whole `preset-ptc` declaration with that nested plugin
+configured. `dsh-compaction-cap.patch.yml` was rewritten to the actual
+override; the pre-P1 backup is
+`~/.dsh/profiles/web/cordis.patch.yml.bak-p1-2026-12-27`. Agents already
+running keep the preset revision they started with; the cap applies to new
+agents. See RESULTS-2026-12-27.md.
 
 DSH's default trigger is `floor(min(W*0.8, W - O - B))` =
 `min(838860, 1048576-131072-65536)` = 838,860 tokens for this route, so the
 329K-token session never compacts. The prepared model policy sets
 `thresholdRatio: 0.2` for `rocm-glm54` / `zai-org/GLM-5.4-FP8`: floor(209715)
-tokens, about 210K. Retain ratio stays 0.16 (about 147K of W-O kept verbatim).
+tokens, about 210K. **The initial apply left retainRatio at 0.16 (146,800
+retained); with ~114,950 tokens of fixed ptc prompt/tools overhead the floor is
+261,750 > 209,715, so every step compacted a residual ~2,082-token span and
+failed 'summary is not smaller than the shadowed content'. Fixed 11:37Z by
+adding `retainRatio: 0.05` (retain = floor(917,504 * 0.05) = 45,875; expected
+floor ~160,825, ~49k below the trigger).** Already-running agents keep the old
+revision until reloaded/restarted; the fixed policy was not yet validated on a
+fresh agent. Backups: `...bak-p1-2026-12-27-2` (0.2-only/0.06 versions).
 
 After go-ahead: back up `~/.dsh/profiles/web/cordis.patch.yml`, append the
 entry, let the web profile reload (HMR is enabled) or restart dsh web, then
