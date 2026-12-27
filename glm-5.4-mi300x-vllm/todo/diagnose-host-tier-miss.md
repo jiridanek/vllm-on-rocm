@@ -1,6 +1,6 @@
 # Diagnose the external prefix-hit collapse
 
-**Status:** untested · **Priority:** P1 · **Lever:** measurement
+**Status:** prepared (not run) · **Priority:** P1 · **Lever:** measurement
 
 **Evidence:** `../docs/load-review-2026-12-26.md`; 2026-12-26 22:42-22:55Z storm logs
 
@@ -24,3 +24,12 @@ The storms start when external (host-tier) prefix hit collapses - 98.6% -> 10.9%
 - 1024 GiB is the practical host-tier ceiling on the 2 TiB node: ~1.08 TiB worker RSS + 705 GiB weights page cache leaves no room for more.
 - This is the actual trigger; `--kv-offloading-size 512` gave no benefit and 768 is untested (see `../docs/fragmentation-2026-12-26.md`).
 - No code change; can be done read-only.
+
+## Preparation (2026-12-27)
+
+- Prepared: `tests/host_tier_probe.py` (smoke-tested) - samples /metrics via
+  the Route, prints delta rates and writes JSONL.
+- Preliminary Prometheus read 22:35-23:05Z: waiting 5-14, gen 0.6-11 tok/s;
+  some low periods have prompt=0 and lookup=0/load=0. A hit ratio only means
+  something when queries > 0.
+- Runbook: `../experiments/p1/README.md` (P1-4).

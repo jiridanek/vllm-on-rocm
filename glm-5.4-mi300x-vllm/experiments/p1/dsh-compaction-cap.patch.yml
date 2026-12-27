@@ -1,0 +1,25 @@
+# P1 prepared DSH profile patch - NOT applied. Apply only after go-ahead.
+#
+# Makes compaction-basic trigger at ~20% of the GLM-5.4 1M-token window
+# (floor(1048576 * 0.2) = 209715 tokens) instead of its default 80%
+# (floor(min(1048576 * 0.8, 1048576 - 131072 - 65536)) = 838860).
+# Only the rocm-glm54 / zai-org/GLM-5.4-FP8 route is changed; other models
+# keep the default threshold. Retain ratio stays at the default 0.16.
+#
+# How to apply (after go-ahead):
+#   1. cp ~/.dsh/profiles/web/cordis.patch.yml ~/.dsh/profiles/web/cordis.patch.yml.bak-p1
+#   2. append this list item to the top-level array in
+#      ~/.dsh/profiles/web/cordis.patch.yml
+#   3. web enables HMR: saving may reload the patch live; otherwise restart dsh web.
+#
+# To revert: remove the entry (restore the .bak) and reload/restart.
+#
+# Replaces the whole config value for the row, as DSH loader patches do; the
+# base row (packages/bundle/base/cordis.patch.yml) has no config, so defaults
+# still apply to other fields.
+- id: compaction-basic
+  config:
+    modelPolicies:
+      - provider: rocm-glm54
+        model: zai-org/GLM-5.4-FP8
+        thresholdRatio: 0.2

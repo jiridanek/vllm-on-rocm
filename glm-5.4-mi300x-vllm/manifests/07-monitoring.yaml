@@ -8,6 +8,7 @@
 #   GLM54ScrapeDown       /metrics unreachable but the target is still registered
 #   GLM54TargetMissing    no ready pod behind the Service (crash/preemption/boot wedge)
 #   GLM54ProcessRestarted fresh vLLM process (crash-loop or an intended redeploy)
+#   GLM54QueueBacklog     num_requests_waiting above 10 for 1m (prefill storm / queueing)
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
@@ -61,3 +62,11 @@ spec:
           annotations:
             summary: "glm-5-4 vLLM process started within the last 3 minutes"
             description: "Fresh process: restart after crash, or an intended redeploy."
+        - alert: GLM54QueueBacklog
+          expr: vllm:num_requests_waiting{namespace="jdanek", service="glm-5-4"} > 10
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: "glm-5-4 waiting queue above 10 for 1 min"
+            description: "num_requests_waiting is {{ $value }}. Check num_requests_waiting_by_reason, generation throughput and external prefix-cache hit; a cold-prefix prefill storm can look like this (todo/diagnose-host-tier-miss.md)."

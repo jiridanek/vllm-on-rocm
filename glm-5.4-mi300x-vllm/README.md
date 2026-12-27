@@ -84,13 +84,15 @@ script.
 | `manifests/03-service.yaml` | ClusterIP Service on port 8000 |
 | `manifests/04-route.yaml` | Edge Route with a 1-hour (3600 s) HAProxy timeout |
 | `manifests/06-tls-letsencrypt.yaml` | cert-manager ACME Issuer, Certificate and router Secret RBAC for a trusted Let's Encrypt Route certificate |
-| `manifests/07-monitoring.yaml` | ServiceMonitor + PrometheusRule: scrape-down, target-missing, process-restarted alerts (adapted from the Qwen3.8 deployment) |
+| `manifests/07-monitoring.yaml` | ServiceMonitor + PrometheusRule: scrape-down, target-missing, process-restarted, queue-backlog alerts |
 | `manifests/05-patch-configmap.yaml` | Legacy native-patch ConfigMap (fallback only) |
 | `patches/apply_gfx942_patches.py` | Fallback native/AITER/Triton patch set |
 | `patches/apply_gfx942_cpp_patches.py` | Minimal patches for the derived image |
 | `patches/gfx942_common.py` | Shared `fused_q` chunk wrapper |
 | `tests/bench_openai.py` | Streaming TTFT/decode/prefill benchmark |
 | `tests/prefill_interference.py` | Controlled decode-alone vs decode-during-a-61k-token-prefill probe |
+| `tests/host_tier_probe.py` | Read-only /metrics sampler for the host prefix-tier miss (delta rates + JSONL) |
+| `tests/admission_probe.py` | 24-way concurrent admission probe (200 vs fast 503 with a request cap) |
 | `tests/test_real.py` | Health, coding, tool-call, and 2.5K-token checks |
 | `tests/test_long_context.py` | >32K-token needle retrieval |
 | `tests/test_long_context_256k.py` | ~256K-token needle retrieval |
@@ -104,6 +106,7 @@ script.
 | `docs/prefill-interference-2026-12-26.md` | Prefill-vs-decode starvation: the 28-min cold-prefix storm in the load review + a controlled probe (4.5x per-stream drop) |
 | `docs/load-scaling-evaluation-2026-12-26.md` | Evaluation of the vLLM-vs-llm-d load write-up: what holds, the corrections, and the unmeasured projections |
 | `todo/README.md` | Ranked mitigation backlog: one markdown per untested experiment |
+| `experiments/p1/README.md` | P1 experiment runbook: prepared arm manifests, DSH patch, probe scripts, the live queue alert |
 | `benchmarks/` | Raw benchmark JSON and methodology |
 
 ## Prerequisites

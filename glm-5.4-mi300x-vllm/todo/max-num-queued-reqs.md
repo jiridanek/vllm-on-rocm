@@ -1,6 +1,6 @@
 # `--max-num-queued-reqs` admission cap
 
-**Status:** untested · **Priority:** P1 · **Lever:** vLLM flag (restart)
+**Status:** prepared (not run) · **Priority:** P1 · **Lever:** vLLM flag (restart)
 
 **Evidence:** `../docs/load-review-2026-12-26.md` recommendation 6; `../docs/load-scaling-evaluation-2026-12-26.md`
 
@@ -25,3 +25,9 @@ The waiting queue is unbounded (default `None`), so overload turns into minutes 
 - Counts in-flight requests, waiting + running; a request with n>1 counts n slots. Enforced per API-server process.
 - This caps queue length, not prefill cost: a single 230-430k prefill can still slow decodes.
 - Callers must back off on 503, not retry in a tight loop; pair with client-retry-policy.md.
+
+## Preparation (2026-12-27)
+
+- Arm: `../experiments/p1/arm2-max-num-queued-reqs.yaml` (+ `--max-num-queued-reqs 16`); dry-run passes; not applied.
+- Load probe: `tests/admission_probe.py` (24 concurrent requests; records 200/503).
+- Runbook: `../experiments/p1/README.md` (Arm B).

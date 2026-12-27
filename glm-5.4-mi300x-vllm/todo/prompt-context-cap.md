@@ -1,6 +1,6 @@
 # Prompt / context cap (client compaction)
 
-**Status:** untested · **Priority:** P1 · **Lever:** client policy
+**Status:** prepared (not run) · **Priority:** P1 · **Lever:** client policy
 
 **Evidence:** `../docs/load-review-2026-12-26.md` (avg prompt 226.7K); session `969e2428` turn 32 usage 329,355 tokens
 
@@ -25,3 +25,11 @@ Cold-prefill cost is linear in prompt tokens. Mean loaded prompt is 226.7K and t
 - Works only when the prefix misses; with a warm 99.7% prefix hit, a cap changes little.
 - Quality risk: the 329K session context contains long history that compaction/trimming may lose.
 - No server change; test on a copy of the session first.
+
+## Preparation (2026-12-27)
+
+- Prepared DSH profile patch: `../experiments/p1/dsh-compaction-cap.patch.yml`.
+  It sets `thresholdRatio: 0.2` for `rocm-glm54` / `zai-org/GLM-5.4-FP8`:
+  floor(209715) tokens vs the default 838860.
+- Not merged into `~/.dsh/profiles/web/cordis.patch.yml`; apply only after go-ahead.
+- Runbook: `../experiments/p1/README.md` (P1-3).

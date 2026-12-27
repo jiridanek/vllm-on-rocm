@@ -1,6 +1,6 @@
 # `--long-prefill-token-threshold` (cap one prompt's prefill chunk)
 
-**Status:** untested · **Priority:** P1 · **Lever:** vLLM flag (restart)
+**Status:** prepared (not run) · **Priority:** P1 · **Lever:** vLLM flag (restart)
 
 **Evidence:** `../docs/prefill-interference-2026-12-26.md`, `../docs/load-scaling-evaluation-2026-12-26.md`
 
@@ -26,3 +26,12 @@ A long prompt in chunked prefill competes with running decodes for the 8192-toke
 - Default is 0 (disabled). The threshold is not applied when the long request is the only one in the batch - nothing to starve.
 - `--long-prefill-token-threshold-adaptive` floors the threshold at `max_num_batched_tokens / (queued + running)`.
 - It caps tokens per step, not total prefill time. Still the knob explicitly built for this failure.
+
+## Preparation (2026-12-27)
+
+- Arm: `../experiments/p1/arm1-long-prefill-threshold.yaml` (base manifest +
+  `--long-prefill-token-threshold 2048 --long-prefill-token-threshold-adaptive`).
+- `oc apply --dry-run=client` passes; not applied.
+- Measurement: `tests/prefill_interference.py`.
+- Runbook: `../experiments/p1/README.md` (Arm A).
+- Baseline 2026-12-27 01:43Z (idle, 4 reps): decode 221.7-224.7 tok/s alone; with a 61k uncached prefill 3/4 streams fell to 12.6 tok/s (17.8x) and 1/4 waited (TTFT 10.11 s). Raw JSON in `../experiments/p1/baseline-prefill-4rep-2026-12-27.json`.

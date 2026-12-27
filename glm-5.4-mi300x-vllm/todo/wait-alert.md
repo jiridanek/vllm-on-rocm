@@ -1,6 +1,6 @@
 # Alert on waiting/deferred queue depth
 
-**Status:** untested · **Priority:** P1 · **Lever:** ops
+**Status:** done (alert applied 2026-12-27; optional generation-collapse rule not added) · **Priority:** P1 · **Lever:** ops
 
 **Evidence:** `../docs/load-review-2026-12-26.md` recommendation 1; `../manifests/07-monitoring.yaml` has only 3 rules
 
@@ -23,3 +23,11 @@ The prefill storms and the 15+ deep waiting queue were found from user traffic, 
 
 - Current rules are GLM54ScrapeDown, GLM54TargetMissing, GLM54ProcessRestarted only.
 - Cheapest item in this backlog; no reload.
+
+## Preparation (2026-12-27)
+
+- Implemented and applied: `GLM54QueueBacklog` in `../manifests/07-monitoring.yaml`
+  (`vllm:num_requests_waiting{namespace="jdanek",service="glm-5-4"} > 10` for 1m).
+- PrometheusRule lists 4 alerts; the expression evaluates; Deployment generation unchanged.
+- Optional generation-collapse alert not added.
+- Runbook: `../experiments/p1/README.md` (P1-5).
