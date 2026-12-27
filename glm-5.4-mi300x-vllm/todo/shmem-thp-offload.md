@@ -11,15 +11,20 @@ The 1 TiB host KV-offload tier is 8 x 128 GiB shared anonymous mappings
 and `MMUPageSize: 4 kB`. That is not because the buddy allocator is fragmented
 (2026-12-27: 95.4% of MemFree in blocks >= 2 MiB, `compact_*` 0, THP fault
 fallback 0) but because the node's
-`/sys/kernel/mm/transparent_hugepage/shmem_enabled` is `[never]`. The tier is
-therefore ~268M 4 KiB pages (vs ~524k 2 MiB pages), with ~2.2 GiB of PTEs
-(~284-289 MB VmPTE per worker).
+`/sys/kernel/mm/transparent_hugepage/shmem_enabled` is `[never]`. The
+`/dev/zero (deleted)` name plus `Rss == Pss` is the signature of
+`MAP_SHARED | MAP_ANONYMOUS`: Linux backs each mapping with an internal shmem
+inode (`shmem_zero_setup`), not a named `/dev/shm/vllm_offload` file. The tier
+is therefore ~268M 4 KiB pages (268,435,456 total; ~524k 2 MiB pages), with
+~2.2 GiB of PTEs (~284-289 MB VmPTE per worker).
 
 If shmem THP were enabled before the region is created, pin/unpin, page-table
 setup and teardown of 1 TiB could do 512x fewer page operations. That could
 shrink the KFD workqueue wedge at the next `kfd_open` after a pod teardown
 (kfd_open -> kfd_create_process -> __flush_workqueue), and/or the page-table
-and GUP cost. This is a teardown-work hypothesis; the mechanism is not shown.
+and GUP cost. A secondary, unmeasured effect is CPU TLB pressure during
+host-tier KV copies. This is a teardown-work hypothesis; the mechanism is not
+shown.
 
 ## Experiment
 
@@ -37,8 +42,10 @@ and GUP cost. This is a teardown-work hypothesis; the mechanism is not shown.
    `ShmemPmdMapped` > 0, PageTables/VmPTE down ~512x for the tier, and the
    offload pool still ~1 TiB (1024 GiB) and functional.
 4. Compare teardown / next boot: dmesg hung_task and kfd_create_process
-   timing, time to first `tp:0` after apply, `evicted_ms`. Run the 1M needle
-   and a host-tier hit check before calling it good.
+   timing, time to first `tp:0` after apply, `evicted_ms`. Verify the AMDGPU
+   `pin_user_pages` path pins the 2 MiB shmem folios (no pin failure in dmesg,
+   `evicted_ms` stays 0) and run the 1M needle and a host-tier hit check before
+   calling it good.
 5. Rollback: set `shmem_enabled=never` again, restart, confirm 4 KiB backing
    is back. Do not combine with the P1 flag arms.
 
@@ -62,6 +69,19 @@ and GUP cost. This is a teardown-work hypothesis; the mechanism is not shown.
   is a lab node, capture forensics first. Do not touch both nodes.
 - `shmem_enabled=[never]` was measured on this RHCOS node on both 12-26 and
   12-27. It is the kernel/RHCOS default here, not something changed by vLLM.
-- The 2026-12-27 re-check also saw order-10 free blocks down 6.4 GiB
-  (98.5% -> 95.4% of MemFree in >= 2 MiB). That is mild drift, not pressure;
-  revisit if a later check shows the high-order pool shrinking further.
+- `iommu=pt` is not a lever here: `/sys/kernel/iommu_groups` and
+  `/sys/class/iommu` are empty, so no DMA-remapping domain is active and no
+  IOTLB shootdown path is in play. Adding `iommu=pt` would be a no-op unless
+  IOMMU is enabled in firmware first. That also rules out IOTLB teardown as a
+  factor in the 20:46:02Z `kfd_create_process` stall.
+- Timing: candidate for the next already-planned maintenance bounce; do not
+  spend a fresh restart on it. Prefer `within_size` first - the tier is one
+  128 GiB shared mapping, so THP can be used within it without over-allocating
+  small `/dev/shm` files. Verify how AMDGPU `pin_user_pages` handles compound
+  shmem folios on this RHCOS kernel before trusting the arm.
+- Drift accounting from the 2026-12-27 re-check: the order-10 drop (~6.4 GiB)
+  is accounted for by consumption - `AnonHugePages` +5.9 GiB (16.8 -> 22.7
+  GiB, +23.3k THP faults) and Shmem +0.5 GiB - not progressive fragmentation.
+  The sub-2 MiB free pool grew to ~6.7 GiB with `compact_*` still 0 because
+  ~138 GiB of high-order free sits well above the zone watermarks. Revisit if
+  a later check shows the high-order pool shrinking further.
