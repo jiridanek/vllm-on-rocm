@@ -614,10 +614,13 @@ suspected but not confirmed. Untested mitigation candidates are tracked in
   gaps in the 84-min review were >1 s (max 5 s). Chunking bounds work per
   step, not step latency. P1 (2026-12-27, gen 29):
   `--long-prefill-token-threshold 2048 --long-prefill-token-threshold-adaptive`
-  is live and roughly doubles the during-prefill chunk cadence. The old
-  12.6 -> 47.8 tok/s figure included a post-prefill burst and was NOT an
-  in-overlap rate; `tests/prefill_overlap_probe.py` is the corrected probe.
-  `--max-num-queued-reqs 16` is live (24-burst: 16x200, 8x503 at 0.45 s) - see
+  is live and roughly doubles the like-for-like during-prefill SSE chunk
+  cadence (0.82-0.93 -> 1.54-1.55/s). The old 12.6 -> 47.8 tok/s figure
+  included a post-prefill burst and was NOT an in-overlap rate. The corrected
+  probe on arm A+B measured **2.68 tok/s in-overlap** (24 net tokens/8.962 s)
+  versus a 113.11 tok/s same-prompt baseline, with 0.697 s median chunk gaps;
+  the old whole-stream number was 81.04 tok/s. `--max-num-queued-reqs 16` is
+  live (24-burst: 16x200, 8x503 at 0.45 s) - see
   `experiments/p1/RESULTS-2026-12-27.md`.
 - **Trace the queueing to the host prefix tier.** In both storms the
   external prefix hit collapsed first (98.6% -> 10.9%; 99.7% -> 0-45%) while

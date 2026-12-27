@@ -1,6 +1,6 @@
 # `--long-prefill-token-threshold` (cap one prompt's prefill chunk)
 
-**Status:** applied 2026-12-27 (cadence ~1.7-1.9x better; true in-overlap target not yet evaluated; kept live) · **Priority:** P1 · **Lever:** vLLM flag (restart)
+**Status:** applied 2026-12-27 (measured in-overlap 2.68 tok/s vs 113.11 baseline; <=2x target not met; kept live as partial) · **Priority:** P1 · **Lever:** vLLM flag (restart)
 
 **Evidence:** `../docs/prefill-interference-2026-12-26.md`, `../docs/load-scaling-evaluation-2026-12-26.md`
 
@@ -64,9 +64,18 @@ A long prompt in chunked prefill competes with running decodes for the 8192-toke
   adaptive floor makes the cap `max(2048, 8192/2)=4096`, so prefill still
   dominates the step.
 - Idle decode: 14 post-arm baseline reps span 195.0-231.9 tok/s (median 219.0) vs 221.7-224.7 before. No systematic regression is evident; the earlier 218.1-222.7 subset was not the full range.
-- **Verdict so far: cadence suggests a partial improvement, kept live.** The
-  old 4.5x average is retracted as a tail-biased whole-stream metric; the true
-  in-overlap rate must be measured with the new probe. Next try if a restart
-  is justified: lower threshold without the adaptive floor (512-1024). Full
-  details: `../experiments/p1/RESULTS-2026-12-27.md`.
+- **Corrected in-overlap measurement (arm A+B, 14:36Z):**
+  `tests/prefill_overlap_probe.py --max-tokens 4096 --baseline-max-tokens 512
+  --baseline-reps 1 --reps 1`. Baseline 113.11 tok/s (same long-form prompt),
+  whole-stream 81.04 tok/s, **in-overlap 2.68 tok/s** (24 net tokens/8.962 s),
+  chunk gap p50 0.697 s / p95 0.735 s. Valid row: running 2, waiting 0, 0
+  sampler misses, 61,079-token big prompt. The <=2x target was not met on the
+  corrected metric; the whole-stream number overstates the in-overlap rate
+  30x. Raw: `../experiments/p1/results/arm1-overlap-probe-2026-12-27.json`.
+- **Verdict: keep as a partial cadence/ITL improvement, not a fix.** The old
+  4.5x average was a tail-biased whole-stream artifact. Like-for-like old
+  unsynced cadence rose ~1.7-1.9x, but the current config still leaves decode
+  at 2.68 tok/s during a 61k prefill. Next try if a restart is justified:
+  lower threshold without the adaptive floor (512-1024). Full details:
+  `../experiments/p1/RESULTS-2026-12-27.md`.
 

@@ -416,16 +416,25 @@ def main():
             if rec["err"]:
                 print("ERROR in baseline:", rec["err"], flush=True)
                 any_invalid = True
+            if (s["metrics_max_running"] or 0) > 1 or (s["metrics_max_waiting"] or 0) > 0:
+                print("WARNING: baseline contaminated; row will not be clean", flush=True)
+                any_invalid = True
 
         p50s = [x["gap_p50_s"] for x in baseline if x.get("gap_p50_s")]
         baseline_gap_s = statistics.median(p50s) if p50s else 0.03
 
         for rep in range(args.reps):
-            ok, idle_info = wait_idle(
-                ctx, metrics_url, args.wait_idle, args.idle_quiet_s)
-            if not ok:
-                print("ERROR: endpoint not idle before with_prefill rep", rep, flush=True)
-                raise SystemExit(2)
+            # The initial wait gates the whole run; do not open a new idle
+            # window between baseline and the first prefill rep (other clients
+            # can steal it). Rows self-report contamination, and rep 0 starts
+            # immediately after the baseline.
+            if rep > 0:
+                ok, idle_info = wait_idle(
+                    ctx, metrics_url, args.wait_idle, args.idle_quiet_s)
+                if not ok:
+                    print("ERROR: endpoint not idle before with_prefill rep", rep,
+                          flush=True)
+                    raise SystemExit(2)
             reached = threading.Event()
             decode_failed = threading.Event()
             dec_box = {}

@@ -31,7 +31,7 @@ State at preparation (the baseline): Deployment `glm-5-4`, pod
 
 | P1 item | Lever | Artifact | State 2026-12-27 |
 | --- | --- | --- | --- |
-| long-prefill-token-threshold | server flag + restart | `arm1-long-prefill-threshold.yaml` | **applied gen 28, kept in gen 29**. Like-for-like chunk cadence rose 0.82-0.93 -> 1.54-1.55/s (~1.7-1.9x). The old 47.8 tok/s figure is tail-biased and not an in-overlap rate; rerun with `tests/prefill_overlap_probe.py` (target not evaluated). |
+| long-prefill-token-threshold | server flag + restart | `arm1-long-prefill-threshold.yaml` | **applied gen 28, kept in gen 29**. Corrected probe on arm A+B: **2.68 tok/s in-overlap** vs 113.11 same-prompt baseline (whole-stream 81.04 was tail-biased); chunk p50 0.697 s. <=2x target not met; cadence rose ~1.7-1.9x on the old unsynced comparison. |
 | max-num-queued-reqs | server flag + restart | `arm2-on-arm1-max-num-queued-reqs.yaml` (standalone `arm2-max-num-queued-reqs.yaml` not applied) | **applied gen 29** - pass: 16x200 / 8x503 at 0.45 s in the 24-burst |
 | prompt-context cap | DSH client config | `dsh-compaction-cap.patch.yml` | **applied** via a `preset-ptc` override (new sessions) |
 | host-tier miss diagnosis | read-only metrics | `../../tests/host_tier_probe.py` | 42 samples run 02:21-02:28Z during arm A; no storm, diagnosis open |
