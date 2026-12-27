@@ -1,6 +1,13 @@
 #!/usr/bin/env python3
 '''Controlled prefill-vs-decode interference probe for the GLM-5.4 deployment.
 
+LEGACY MEASUREMENT: summarize() reports total completion_tokens / full stream
+decode time. With a short --max-tokens the decode ends after the prefill and
+this number includes the post-prefill burst; it is not an in-overlap decode
+rate. --sync-metrics only ensures the decode starts after the big request
+begins. Use tests/prefill_overlap_probe.py for in-overlap chunk-gap and tok/s
+measurements.
+
 Qwen3.8 measurement (deploy/thinkingcap/BENCHMARK-RUN-LOG.md): single-stream
 decode 185.7 tok/s alone, 12.7 tok/s while one 147K-token uncached prefill ran
 (14.6x); the same class of starvation showed up in the GLM 84-min load review

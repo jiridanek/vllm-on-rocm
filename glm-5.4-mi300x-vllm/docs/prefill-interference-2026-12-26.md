@@ -5,8 +5,18 @@ with decodes (a 147K-token uncached prefill dropped a single decode stream
 from 185.7 to 12.7 tok/s, 14.6x). Is that a thing on GLM-5.4?
 
 **Yes.** The 84-minute load review already contains the same signature, and a
-controlled probe against the live deployment reproduces a 4.5x drop in
-per-stream decode while one 61k-token uncached prompt is prefilled.
+controlled probe against the live deployment reproduces a 4.5x drop in the
+*whole-stream* metric while one 61k-token uncached prompt is prefilled.
+
+**Measurement caveat (added 2026-12-27):** the probe's `decode_s` runs from
+the first to the last SSE chunk, including the fast post-prefill burst. It is
+not a rate while the prefill is actually running. The 128-token decode here
+had time to finish after the 61k prefill ended, so the true in-overlap rate
+cannot be recovered from this summary (and is likely lower because the tail
+was fast). See [prefill_overlap_probe.py](../tests/prefill_overlap_probe.py)
+for the corrected long-decode-first measurement and
+[RESULTS-2026-12-27.md](../experiments/p1/RESULTS-2026-12-27.md) for the
+re-analysis.
 
 ## Already in the 84-min load review (pod n8j6w)
 
@@ -51,8 +61,10 @@ around the run; it stayed busy for the next 10 minutes):
 | baseline | 4.05 | 2.52 | **50.4** | 6.57 |
 | with 61k prefill | 4.90 | 11.28 | **11.3** | 16.18 |
 
-Ratio **4.5x**; the 61,078-token prompt prefilled in 14.15 s (~4.3k tok/s) and
-the decoder got 9 of its 29 chunks before the prefill finished.
+Ratio **4.5x on the whole-stream metric**; the 61,078-token prompt prefilled
+in 14.15 s (~4.3k tok/s) and the decoder got 9 of its 29 chunks before the
+prefill finished. The remaining 20 chunks were emitted after the prefill, so
+the 11.3 tok/s does not mean 11.3 tok/s during the overlap.
 Caveat: the baseline was not quiet (deployment busy), so 50.4 tok/s is below
 the single-stream benchmark (120-135 tok/s), and the ratio is the paired
 result only. A quiet-window rerun was armed (2 reps) but the deployment stayed

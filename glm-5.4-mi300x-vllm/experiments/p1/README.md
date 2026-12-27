@@ -20,8 +20,9 @@ State at preparation (the baseline): Deployment `glm-5-4`, pod
 
 - baseline decode 128 tokens: 221.7-224.7 tok/s, TTFT 0.68-0.73 s
 - with a 61,079-token uncached prefill: **3 of 4 decode streams fell to 12.6 tok/s**
-  (17.8x); 1 of 4 waited for the prefill (TTFT 10.11 s) and then decoded at
-  222.2 tok/s.
+  (17.8x) on the legacy whole-stream metric; 1 of 4 waited for the prefill
+  (TTFT 10.11 s) and then decoded at 222.2 tok/s. These are not in-overlap
+  rates; see the Arm A measurement caveat in RESULTS.
 - Raw: `baseline-prefill-4rep-2026-12-27.json` (in this directory).
 - Do not trust the median with 2 reps: an earlier 2-rep run had one slow and
   one queued stream, and the median reported a misleading 1.1x. Read every rep.
@@ -30,7 +31,7 @@ State at preparation (the baseline): Deployment `glm-5-4`, pod
 
 | P1 item | Lever | Artifact | State 2026-12-27 |
 | --- | --- | --- | --- |
-| long-prefill-token-threshold | server flag + restart | `arm1-long-prefill-threshold.yaml` | **applied gen 28, kept in gen 29**. Partial: 47.8 tok/s with a 61k prefill vs 217 idle (4.5x); <=2x not met. |
+| long-prefill-token-threshold | server flag + restart | `arm1-long-prefill-threshold.yaml` | **applied gen 28, kept in gen 29**. Like-for-like chunk cadence rose 0.82-0.93 -> 1.54-1.55/s (~1.7-1.9x). The old 47.8 tok/s figure is tail-biased and not an in-overlap rate; rerun with `tests/prefill_overlap_probe.py` (target not evaluated). |
 | max-num-queued-reqs | server flag + restart | `arm2-on-arm1-max-num-queued-reqs.yaml` (standalone `arm2-max-num-queued-reqs.yaml` not applied) | **applied gen 29** - pass: 16x200 / 8x503 at 0.45 s in the 24-burst |
 | prompt-context cap | DSH client config | `dsh-compaction-cap.patch.yml` | **applied** via a `preset-ptc` override (new sessions) |
 | host-tier miss diagnosis | read-only metrics | `../../tests/host_tier_probe.py` | 42 samples run 02:21-02:28Z during arm A; no storm, diagnosis open |
@@ -41,8 +42,9 @@ State at preparation (the baseline): Deployment `glm-5-4`, pod
 - One variable per restart. Do not combine arms until each has passed alone.
   What actually happened: arm A was measured alone and kept as a partial
   result, then arm B was applied on top in the next restart (gen 29).
-- Each restart costs 4-25 min (KFD boot wedge) and drops the 1024 GiB host
-  prefix tier, so expect a 15-30 min cold-prefix storm after boot.
+- Each restart costs 4-40+ min (KFD boot wedge; arm B apply->Ready was 40m12s)
+  and drops the 1024 GiB host prefix tier, so expect a cold-prefix storm after
+  boot.
 - Do not restart a pod in the KFD wedge; wait (README, Boot stalls: KFD
   workqueue wedge). Use `oc rollout status` or watch the logs. The 2026-12-27
   arm B boot wedged for 34m47s and self-resolved; the old 25-minute budget was
@@ -68,13 +70,14 @@ KFD wedge (wait, do not bounce). After Ready:
 
 ```
 oc get deploy -n jdanek glm-5-4 -o jsonpath='{...args[0]}' | grep long-prefill
-python3 tests/prefill_interference.py --reps 2 --output-json /tmp/p1-arm1-prefill.json
+python3 tests/prefill_overlap_probe.py --baseline-reps 1 --reps 2 \
+  --output-json /tmp/p1-arm1-overlap.json
 # optionally, in parallel:
 python3 tests/host_tier_probe.py --duration 1800 --interval 10 --out /tmp/p1-arm1-hosts.jsonl
 ```
 
-Pass (see `../../todo/long-prefill-token-threshold.md`): the paired decode
-ratio improves from 4.5x toward <=2x, ITL tails drop, no idle-time throughput
+Pass (see `../../todo/long-prefill-token-threshold.md`): the in-overlap
+decode rate improves while ITL tails drop, with no idle-time throughput
 regression. Rollback: `oc apply -f manifests/02-deployment-1m-fp8-vision.yaml`
 and wait through the same boot cycle.
 

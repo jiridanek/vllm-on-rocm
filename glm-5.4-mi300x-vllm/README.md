@@ -90,7 +90,8 @@ script.
 | `patches/apply_gfx942_cpp_patches.py` | Minimal patches for the derived image |
 | `patches/gfx942_common.py` | Shared `fused_q` chunk wrapper |
 | `tests/bench_openai.py` | Streaming TTFT/decode/prefill benchmark |
-| `tests/prefill_interference.py` | Controlled decode-alone vs decode-during-a-61k-token-prefill probe |
+| `tests/prefill_interference.py` | Legacy paired prefill probe; its full-stream tok/s is tail-biased (see `prefill_overlap_probe.py`) |
+| `tests/prefill_overlap_probe.py` | In-overlap decode probe: long decode first, prefill after 20 SSE chunks, per-chunk gaps + metrics-window tok/s |
 | `tests/host_tier_probe.py` | Read-only /metrics sampler for the host prefix-tier miss (delta rates + JSONL) |
 | `tests/admission_probe.py` | 24-way concurrent admission probe (200 vs fast 503 with a request cap) |
 | `tests/test_real.py` | Health, coding, tool-call, and 2.5K-token checks |
@@ -106,7 +107,7 @@ script.
 | `docs/fragmentation-2026-12-27.md` | Re-check after 3h20m serving: order-10 free blocks down 6.4 GiB (98.5% -> 95.4% of MemFree in >= 2 MiB), still healthy; compaction 0 |
 | `docs/fragmentation-2026-12-27-12z.md` | Third check after P1 rollouts (gen29, 9h51m): order-10 down another 12.8 GiB to 32,032-32,036 blocks; 91.8-91.9% of MemFree in >= 2 MiB, compaction/THP fallback still 0; watch |
 | `docs/restart-teardown-hypothesis-2026-12-27.md` | Carbon's restart-teardown hypothesis: 1 TiB 4 KiB shmem backing may make GPU relinquish/reacquire slow; preconditions confirmed, boundary evidence partial, shmem-THP test planned |
-| `docs/prefill-interference-2026-12-26.md` | Prefill-vs-decode starvation: the 28-min cold-prefix storm in the load review + a controlled probe (4.5x per-stream drop) |
+| `docs/prefill-interference-2026-12-26.md` | Prefill-vs-decode starvation: the 28-min cold-prefix storm plus a controlled probe (4.5x whole-stream drop; in-overlap rate not recovered) |
 | `docs/load-scaling-evaluation-2026-12-26.md` | Evaluation of the vLLM-vs-llm-d load write-up: what holds, the corrections, and the unmeasured projections |
 | `docs/glm-5.3-deployment-comparison.md` | Live comparison with 5.3: two 5.4 follow-up candidates (resource requests, shared-expert fusion) and the 5.3 practices not to copy |
 | `todo/README.md` | Ranked mitigation backlog: one markdown per untested experiment |
@@ -609,13 +610,15 @@ suspected but not confirmed. Untested mitigation candidates are tracked in
 - **`--max-num-batched-tokens 8192` does not keep decode from long prefills.**
   The 0.34 scheduler schedules RUNNING first, and an in-progress chunked
   prefill is itself a RUNNING request. A 61,078-token uncached prompt still
-  dropped a 128-token decode from 50.4 to 11.3 tok/s (4.5x); 3.29% of ITL
+  dropped a 128-token *whole-stream* probe from 50.4 to 11.3 tok/s (4.5x); 3.29% of ITL
   gaps in the 84-min review were >1 s (max 5 s). Chunking bounds work per
   step, not step latency. P1 (2026-12-27, gen 29):
   `--long-prefill-token-threshold 2048 --long-prefill-token-threshold-adaptive`
-  is live and roughly doubles the during-prefill chunk cadence (about 4.5x
-  average drop remains); `--max-num-queued-reqs 16` is live (24-burst: 16x200,
-  8x503 at 0.45 s) - see `experiments/p1/RESULTS-2026-12-27.md`.
+  is live and roughly doubles the during-prefill chunk cadence. The old
+  12.6 -> 47.8 tok/s figure included a post-prefill burst and was NOT an
+  in-overlap rate; `tests/prefill_overlap_probe.py` is the corrected probe.
+  `--max-num-queued-reqs 16` is live (24-burst: 16x200, 8x503 at 0.45 s) - see
+  `experiments/p1/RESULTS-2026-12-27.md`.
 - **Trace the queueing to the host prefix tier.** In both storms the
   external prefix hit collapsed first (98.6% -> 10.9%; 99.7% -> 0-45%) while
   the same 329K-token prefix read 328,576 cached tokens before and after.

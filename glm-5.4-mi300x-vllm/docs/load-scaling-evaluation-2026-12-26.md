@@ -71,10 +71,14 @@ not the step time.
 Measured on this pod:
 
 - controlled probe: decode 128 tokens at 50.4 tok/s baseline, 11.3 tok/s while
-  one 61,078-token uncached prompt is prefilled (4.5x); TTFT 4.05 -> 4.90 s,
-  decode 2.52 -> 11.28 s; 9 of 29 chunks arrived before the prefill finished.
-  Baseline was busy (4-8 running), so the ratio is the paired result, not an
-  absolute.
+  one 61,078-token uncached prompt is prefilled (4.5x on the **whole-stream**
+  metric); TTFT 4.05 -> 4.90 s, decode 2.52 -> 11.28 s; 9 of 29 chunks arrived
+  before the prefill finished. Baseline was busy (4-8 running), so the ratio
+  is the paired result, not an absolute. The 128-token decode finished after
+  the 14.15 s prefill, so 11.3 includes the fast post-prefill tail and is not
+  an in-overlap rate; the true overlap rate is not recoverable from the
+  summary (see `prefill-interference-2026-12-26.md` and
+  `../tests/prefill_overlap_probe.py`).
 - load review: 391.9 -> 7.5 gen tok/s in the storm, ext prefix hit 98.6% ->
   10.9%, 3.29% of inter-token gaps >1 s (39 >2.5 s, max 5 s), prefill p95
   53.1 s, p99 105.8 s.
@@ -151,8 +155,10 @@ first step (503; clients need backoff), but it caps count, not prefill cost.
 ## Candidate implementation steps (NOT started; awaiting go-ahead)
 
 1. Measure `--long-prefill-token-threshold` (e.g. 2048/4096, adaptive on)
-   with `tests/prefill_interference.py`; the deployment is busy, so use the
-   paired protocol and record running/waiting alongside. A rollout triggers a
+   with `tests/prefill_overlap_probe.py`; the deployment is busy, so wait for
+   an idle window or record running/waiting alongside. The legacy
+   `tests/prefill_interference.py` is tail-biased and should not be used for
+   the decision. A rollout triggers a
    cold-prefix storm (and has hit the KFD boot wedge before), so budget for it.
 2. Re-test larger `--max-num-batched-tokens` (16k/32k) - load-review
    recommendation #2 still open.
