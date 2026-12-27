@@ -1,9 +1,9 @@
 # Memory fragmentation and the KFD boot wedge: node2 measurements (2026-12-26)
 
-> **Scope correction (2026-12-27):** these are steady-state snapshots. The
-> hypothesis that fragmentation stalls GPU relinquish/reacquire on restart is
-> not tested here; see
-> [fragmentation-restart-boundary-2026-12-27.md](fragmentation-restart-boundary-2026-12-27.md).
+> **Scope correction (2026-12-27):** these are steady-state snapshots.
+> Carbon's separate 4 KiB shmem teardown hypothesis (GPU relinquish/reacquire
+> on restart) is not tested here; see
+> [restart-teardown-hypothesis-2026-12-27.md](restart-teardown-hypothesis-2026-12-27.md).
 
 > Follow-up re-check 2026-12-27 01:47-01:50Z (after 3h20m serving, same pod):
 > [fragmentation-2026-12-27.md](fragmentation-2026-12-27.md) - order-10 free
@@ -19,9 +19,9 @@ KV-offload GiB, `iommu=pt` or THP help?
 
 ## Verdict
 
-**Not supported as a steady-state explanation; the restart boundary was not
-tested.** The buddy allocator is healthy (98.5% of MemFree is in free blocks
->= 2 MiB), no compaction has run, and the 1 TiB
+**Not supported as a steady-state explanation; the separate 4 KiB shmem
+restart-teardown hypothesis was not tested.** The buddy allocator is healthy
+(98.5% of MemFree is in free blocks >= 2 MiB), no compaction has run, and the 1 TiB
 KV-offload mapping is 4 KiB-backed **by policy**, not because of
 fragmentation: `transparent_hugepage/shmem_enabled` is `[never]` while anon
 THP is `[always]`. Neither `iommu=pt` nor a translated DMA domain is in play

@@ -17,12 +17,11 @@ serving on the current pod; it is not pure same-pod aging.
 Baselines: [fragmentation-2026-12-26.md](fragmentation-2026-12-26.md) and
 [fragmentation-2026-12-27.md](fragmentation-2026-12-27.md).
 
-**Scope:** this is a steady-state snapshot before the next restart. It does
-not measure the relinquish/reacquire window and cannot confirm or refute the
-hypothesis that restart-boundary fragmentation stalls the GPU release and
-reacquisition. See
-[fragmentation-restart-boundary-2026-12-27.md](fragmentation-restart-boundary-2026-12-27.md)
-for that open hypothesis and the boundary-time measurement plan.
+**Scope:** this is a steady-state buddy snapshot before the next restart. It
+does not test Carbon's restart-teardown hypothesis: the 1 TiB tier is 4 KiB
+shmem-backed by policy, so KFD may have to pin/tear down ~268M pages instead
+of ~524k 2 MiB pages while the GPU is relinquished and reacquired. See
+[restart-teardown-hypothesis-2026-12-27.md](restart-teardown-hypothesis-2026-12-27.md).
 
 ## Verdict
 

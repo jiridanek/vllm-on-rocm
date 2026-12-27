@@ -1,8 +1,8 @@
 # Memory fragmentation re-check: node2 after 3h20m of GLM-5.4 serving (2026-12-27)
 
 > **Scope:** a steady-state snapshot while the pod was serving. It does not
-> test the restart relinquish/reacquire boundary; see
-> [fragmentation-restart-boundary-2026-12-27.md](fragmentation-restart-boundary-2026-12-27.md).
+> test Carbon's 4 KiB shmem restart-teardown hypothesis; see
+> [restart-teardown-hypothesis-2026-12-27.md](restart-teardown-hypothesis-2026-12-27.md).
 
 > Follow-up 12:20-12:21Z after the P1 rollouts (generation 29, 9h51m serving):
 > order-10 free blocks fell further to 32,032-32,036 (125.1 GiB), 91.8-91.9%
