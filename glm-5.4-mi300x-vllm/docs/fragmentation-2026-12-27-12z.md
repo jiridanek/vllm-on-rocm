@@ -1,5 +1,10 @@
 # Memory fragmentation re-check: node2 after P1 rollouts (2026-12-27 12:20Z)
 
+> Follow-up 14:54-14:58Z (both nodes): node2 30,920-30,933 order-10 blocks
+> (89.2-89.3% in >= 2 MiB); node1 (GLM-5.3) 463 order-10 blocks (4.5-4.6%)
+> with active failing compaction but no THP fallback/KFD delta. Load estimates
+> included: [fragmentation-2026-12-27-1454z.md](fragmentation-2026-12-27-1454z.md).
+
 Read-only repeat on `sndgpuasw-mi300x-2` at **12:20:12-12:21:57Z** (metadata
 capture 12:19:55Z). Eight `/proc/buddyinfo` samples 15 s apart, plus
 `/proc/pagetypeinfo`, `/proc/meminfo`, `/proc/vmstat`, THP knobs, IOMMU state,

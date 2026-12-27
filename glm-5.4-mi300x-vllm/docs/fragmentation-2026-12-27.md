@@ -9,6 +9,11 @@
 > of MemFree in >= 2 MiB; `compact_*` and `thp_fault_fallback` still 0. See
 > [fragmentation-2026-12-27-12z.md](fragmentation-2026-12-27-12z.md).
 
+> Follow-up 14:54-14:58Z (both nodes): node2 30,920-30,933 order-10 blocks
+> (89.2-89.3% in >= 2 MiB); node1 (GLM-5.3) 463 order-10 blocks (4.5-4.6%)
+> with active failing compaction but no THP fallback/KFD delta. Load estimates
+> included: [fragmentation-2026-12-27-1454z.md](fragmentation-2026-12-27-1454z.md).
+
 Read-only repeat of the 2026-12-26 measurements on `sndgpuasw-mi300x-2` at
 01:47-01:50 UTC. Same pod `glm-5-4-5b9797f9db-thr97` (Ready, 0 restarts,
 Deployment generation 27), node up 7h20m, kernel

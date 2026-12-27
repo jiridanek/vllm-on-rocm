@@ -241,3 +241,4 @@ The 5.4 benchmark record has a 5.3 baseline of **81.46 tok/s decode**
 | [manifests/service.glm-5-3-b.yaml](manifests/service.glm-5-3-b.yaml) | Live Service snapshot |
 | [manifests/routes.glm-5-3-b.yaml](manifests/routes.glm-5-3-b.yaml) | Four live direct Route snapshots |
 | [../glm-5.4-mi300x-vllm/docs/glm-5.3-deployment-comparison.md](../glm-5.4-mi300x-vllm/docs/glm-5.3-deployment-comparison.md) | Side-by-side comparison and 5.4 lessons assessment |
+| [fragmentation-2026-12-27.md](fragmentation-2026-12-27.md) | Node1 memory-fragmentation and load check: only 4.5-4.6% of MemFree in >= 2 MiB with active failed compaction while GLM-5.3 was idle; includes load comparison with GLM-5.4 |

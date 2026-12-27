@@ -106,6 +106,7 @@ script.
 | `docs/fragmentation-2026-12-26.md` | Memory-fragmentation measurements for the KFD wedge: buddyinfo, THP/shmem policy, page tables, IOMMU |
 | `docs/fragmentation-2026-12-27.md` | Re-check after 3h20m serving: order-10 free blocks down 6.4 GiB (98.5% -> 95.4% of MemFree in >= 2 MiB), still healthy; compaction 0 |
 | `docs/fragmentation-2026-12-27-12z.md` | Third check after P1 rollouts (gen29, 9h51m): order-10 down another 12.8 GiB to 32,032-32,036 blocks; 91.8-91.9% of MemFree in >= 2 MiB, compaction/THP fallback still 0; watch |
+| `docs/fragmentation-2026-12-27-1454z.md` | Both nodes at 14:54-14:58Z plus load estimates: node2 30,920-30,933 order-10 / 89.2-89.3% in >= 2 MiB, compaction 0; node1 (GLM-5.3) 463 order-10 / 4.5-4.6% with active failing compaction but no KFD delta; GLM-5.3 idle, 5.4 much busier |
 | `docs/restart-teardown-hypothesis-2026-12-27.md` | Carbon's restart-teardown hypothesis: 1 TiB 4 KiB shmem backing may make GPU relinquish/reacquire slow; preconditions confirmed, boundary evidence partial, shmem-THP test planned |
 | `docs/prefill-interference-2026-12-26.md` | Prefill-vs-decode starvation: the 28-min cold-prefix storm plus a controlled probe (4.5x whole-stream drop; in-overlap rate not recovered) |
 | `docs/load-scaling-evaluation-2026-12-26.md` | Evaluation of the vLLM-vs-llm-d load write-up: what holds, the corrections, and the unmeasured projections |
@@ -419,6 +420,17 @@ no allocation-failure pressure, but the high-order share keeps falling
 (98.5% -> 95.4% -> 91.9%) and should be watched. Full numbers:
 `docs/fragmentation-2026-12-27-12z.md`.
 
+A fourth check at 14:54-14:58Z (both models idle at the instant) found
+node2 order-10 **30,920-30,933 blocks** and **89.2-89.3% of MemFree** in
+blocks >= 2 MiB (121.15-121.21 GiB), with AnonHugePages 33.12 GiB and
+compaction/THP fallback still 0. GLM-5.3's node1 was far more fragmented:
+only **463 order-10 blocks**, **3.11-3.12 GiB (4.5-4.6%)** in >= 2 MiB, with
+active failing compaction (242 stalls/fails in 476 s) but no THP fallback or
+KFD delta. Node1 is a shared 129-pod, 82-day-uptime host and GLM-5.3 was
+idle; GLM-5.4 has served ~637x the prompt-token rate, so load alone does not
+explain the difference. Full comparison and load accounting:
+`docs/fragmentation-2026-12-27-1454z.md`.
+
 These are steady-state buddy snapshots. They do not test **Carbon's separate
 restart-teardown hypothesis**: the 1 TiB tier is 4 KiB shmem-backed by
 `shmem_enabled=[never]` policy, so KFD must pin, track and tear down ~268M
@@ -731,9 +743,14 @@ suspected but not confirmed. Untested mitigation candidates are tracked in
   32,032-32,036 order-10 blocks (125.1 GiB) and 91.8-91.9% of MemFree in
   >= 2 MiB - further erosion (98.5 -> 95.4 -> 91.9%) but compaction and THP
   fallback still 0; watch, do not change THP/compaction yet
-  (`docs/fragmentation-2026-12-27-12z.md`). **All three are steady-state buddy
+  (`docs/fragmentation-2026-12-27-12z.md`). A fourth check at 14:54-14:58Z
+  found node2 at 30,920-30,933 order-10 blocks (89.2-89.3% in >= 2 MiB) and
+  node1 (GLM-5.3) at 463 order-10 blocks (4.5-4.6%) with active failing
+  compaction but no THP fallback/KFD delta; GLM-5.3 was idle while 5.4 had
+  much higher recent load. **All four GLM-5.4 checks are steady-state buddy
   snapshots; they do not test the 4 KiB page-count contribution to
-  relinquish/reacquire. See `docs/restart-teardown-hypothesis-2026-12-27.md`.**
+  relinquish/reacquire. See `docs/restart-teardown-hypothesis-2026-12-27.md`
+  and `docs/fragmentation-2026-12-27-1454z.md`.**
 - **`py-spy` and `gdb` are not in the image** - py-spy 0.4.4 was staged at
   `/modelcache/bin/py-spy` (model PVC) and `deploy/capture-hang-forensics.sh`
   uses it with `--native`; gdb is still absent.

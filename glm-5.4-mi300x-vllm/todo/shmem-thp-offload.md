@@ -2,7 +2,7 @@
 
 **Status:** untested (parked for revisit) · **Priority:** P3 · **Lever:** node VM knob (`shmem_enabled`) + pod restart
 
-**Evidence:** `../docs/fragmentation-2026-12-26.md`, `../docs/fragmentation-2026-12-27.md`, `../docs/fragmentation-2026-12-27-12z.md`, `../docs/restart-teardown-hypothesis-2026-12-27.md`; `../README.md` -> "Boot stalls: KFD workqueue wedge"
+**Evidence:** `../docs/fragmentation-2026-12-26.md`, `../docs/fragmentation-2026-12-27.md`, `../docs/fragmentation-2026-12-27-12z.md`, `../docs/fragmentation-2026-12-27-1454z.md`, `../docs/restart-teardown-hypothesis-2026-12-27.md`; `../README.md` -> "Boot stalls: KFD workqueue wedge"
 
 ## Hypothesis
 
@@ -103,3 +103,11 @@ shown.
   before a VM/THP change or after the next serving interval.** If the trend
   continues or compact/fallback counters become non-zero, that is the trigger
   to revisit. Details: `../docs/fragmentation-2026-12-27-12z.md`.
+- Follow-up 14:54-14:58Z: node2 order-10 fell further to
+  **30,920-30,933** (**121.15-121.21 GiB, 89.2-89.3%** of MemFree in
+  >= 2 MiB), AnonHugePages 33.12 GiB, compaction/THP fallback 0 and KFD 0.
+  Node1 (GLM-5.3) had only 463 order-10 blocks (4.5-4.6% in >= 2 MiB) and
+  active failing compaction (242 stalls/fails in 476 s) but no THP fallback or
+  KFD delta; GLM-5.3 was idle, so that is a shared-node/reclaim issue, not a
+  traffic-driven result or the 1 TiB tier. Keep parked. Details:
+  `../docs/fragmentation-2026-12-27-1454z.md`.
