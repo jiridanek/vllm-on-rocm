@@ -47,8 +47,10 @@ Cold-prefill cost is linear in prompt tokens. Mean loaded prompt is 226.7K and t
   shadowed content (2082 estimated framed tokens >= 2082)` - dozens of failed
   attempts across six sessions. Added `retainRatio: 0.05` (retain 45,875;
   expected floor ~160,825, ~49k below threshold); backup
-  `~/.dsh/profiles/web/cordis.patch.yml.bak-p1-2026-12-27-2`. Agents already
-  running keep the old revision until reloaded/restarted; the fixed policy was
-  not yet validated on a fresh agent.
+  `~/.dsh/profiles/web/cordis.patch.yml.bak-p1-2026-12-27-2`. 97 such failures
+  landed across 7 sessions after the 03:12Z edit. Agents already running keep
+  the old revision, so they kept looping after the fix (624eea0d succeeded at
+  11:41:06 then started again at 11:42:44); a dsh web restart / new agent is
+  needed to pick up 0.2 + 0.05. Not yet validated on a fresh agent.
 - Runbook: `../experiments/p1/README.md` (P1-3) and
   `../experiments/p1/RESULTS-2026-12-27.md`.
