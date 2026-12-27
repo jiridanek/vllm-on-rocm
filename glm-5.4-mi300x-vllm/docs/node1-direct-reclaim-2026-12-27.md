@@ -192,9 +192,11 @@ Consequences for a maintenance test:
   metadata). It is also the setting recommended by the
   [Go GC guide](https://go.dev/doc/gc-guide#Linux_transparent_huge_pages)
   alongside `defer+madvise`.
-- Verify the actual probe image Go versions and VMA `VmFlags` before choosing
-  a knob; do not infer them from the fact that the binaries are written in Go.
-  `coordinator` is Rust, not Go; `fpr_*` helpers and `crictl` are Go.
+- The probe binaries are Go 1.23.10 (`grpc_health_probe`) and Go 1.24.13
+  (`crictl`), and sampled long-running Go processes had no `hg` VMA flag, so
+  `enabled=madvise` should exclude the Go heap. Verify this on the maintenance
+  node before relying on it. `coordinator` is Rust, not Go; `fpr_*` helpers
+  and `crictl` are Go.
 
 The [kernel THP documentation](https://www.kernel.org/doc/html/next/admin-guide/mm/transhuge.html)
 defines the modes: `madvise` enters direct reclaim only for
@@ -222,6 +224,74 @@ without synchronous compaction.
   `GatheringDisabled=True` alone removes the DaemonSet.
 - These are operational changes with health-monitoring/visibility tradeoffs;
   none were applied during this investigation.
+
+## Live follow-up: watermarks, slab and probe Go versions
+
+With cluster access restored, I collected `/proc/zoneinfo`, per-node
+`vmstat`, `/proc/slabinfo` and the probe binaries. These checks narrow the
+remaining question.
+
+### Watermark pressure is ruled out
+
+| zone | free | high watermark |
+|---|---:|---:|
+| node1 node0 Normal | 32.2 GiB | 2.16 GiB |
+| node1 node1 Normal | 34.0 GiB | 5.38 GiB |
+| node2 node0 Normal | 64.2 GiB | 2.15 GiB |
+| node2 node1 Normal | 69.2 GiB | 2.16 GiB |
+
+Free pages are far above `high` on both nodes. The direct reclaim is
+fragmentation/high-order-allocation driven, not a low-free-watermark event.
+The larger `min`/`high` on node1 node1 Normal (3.32/5.38 GiB) still does not
+explain the failures because free memory is ~6x `high`.
+
+### Slab caches are the standout difference
+
+Per-node totals:
+
+| counter | node1 | node2 |
+|---|---:|---:|
+| `SReclaimable` | **98.2 GiB** | 6.7 GiB |
+| `SUnreclaim` | **27.6 GiB** | 8.1 GiB |
+
+Top `/proc/slabinfo` caches by allocated bytes:
+
+| cache | node1 | node2 |
+|---|---:|---:|
+| `inode_cache` | **51.49 GB** | 0.39 GB |
+| `dentry` | **35.20 GB** | 0.59 GB |
+| `kernfs_node_cache` | **10.93 GB** | 0.096 GB |
+| `radix_tree_node` | **10.81 GB** | 4.34 GB |
+| `lsm_inode_cache` | **6.19 GB** | 0.148 GB |
+| `xfs_inode` | 4.22 GB | 1.25 GB |
+
+Node1 has 76.6M `inode_cache` objects, 183.3M `dentry` objects and 85.4M
+`kernfs_node_cache` objects, versus 0.58M, 3.07M and 0.75M on node2. This is
+consistent with a long-lived, 129-pod container host and repeated container
+filesystem/runtime scanning. It also gives a plausible mechanism for
+compaction failure: unreclaimable and reclaimable slab objects are scattered
+through 2 MiB pageblocks, so compaction cannot coalesce them even though total
+free memory is ample. The slab totals do not prove which pageblocks are
+poisoned, but they are the first measured difference large enough to explain
+the asymmetry.
+
+### Probe Go versions and the THP knob
+
+The probe binaries are newer than the Go version that motivated the
+`MADV_HUGEPAGE` warning:
+
+- `/usr/bin/grpc_health_probe`: **Go 1.23.10** (Red Hat build)
+- `/usr/bin/crictl`: **Go 1.24.13** (Red Hat build)
+
+Both are after the Go 1.22 change that removed `MADV_HUGEPAGE` from heap
+arenas. Sampled long-running Go processes on node1 (`kube-rbac-proxy`,
+`exporter`, `opm`, `node_exporter`) had no `hg` VMA flag in `smaps`, which is
+consistent with that behavior. Therefore `enabled=madvise` should exclude the
+Go heap on these binaries; `defrag=defer` remains the stronger option for
+explicitly advised metadata and any older binaries.
+
+The `coordinator` binary is Rust, not Go; `fpr_*` helpers and `crictl` are
+Go.
 
 ## Recommended next steps (not applied)
 
