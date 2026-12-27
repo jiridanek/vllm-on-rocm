@@ -12,7 +12,8 @@ Cross-node comparison and the load estimate method:
 attempts (87.5%)** in 30 s to `rhoai-catalog-dev`'s `grpc_health_probe`
 execs (liveness+readiness every 10 s), with Insights extractor
 `crictl`/fingerprints as a secondary burst source. GLM-5.3 was not the
-caller. See
+caller. The failed local compactions can still be satisfied by the kernel's
+remote-NUMA retry, which is why `thp_fault_fallback` stayed 0. See
 [node1-direct-reclaim-2026-12-27.md](../glm-5.4-mi300x-vllm/docs/node1-direct-reclaim-2026-12-27.md).
 
 ## Result

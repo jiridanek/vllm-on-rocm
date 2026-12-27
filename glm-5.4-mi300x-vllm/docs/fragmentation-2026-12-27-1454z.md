@@ -35,7 +35,9 @@ fragmented one despite being almost idle.**
   attempts (87.5%)** in a 30 s sample to `rhoai-catalog-dev`'s
   `grpc_health_probe` execs (liveness+readiness every 10 s), with the Insights
   runtime extractor's `crictl`/fingerprint helpers as a secondary burst
-  source. GLM-5.3 was not the caller. See
+  source. GLM-5.3 was not the caller. The local failures did not force 4 KiB
+  fallback: `alloc_pages_vma` retries without `__GFP_THISNODE`, so THP can be
+  satisfied from node 0 while `thp_fault_fallback` stays 0. See
   [node1-direct-reclaim-2026-12-27.md](node1-direct-reclaim-2026-12-27.md).
 - **Load does not explain the difference by itself.** GLM-5.4 has served far
   more traffic (18.37M prompt tokens/hour and 178.5k generation tokens/hour

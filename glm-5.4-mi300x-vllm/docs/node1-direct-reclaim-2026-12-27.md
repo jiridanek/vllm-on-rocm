@@ -30,15 +30,16 @@ Every probe is a fresh process. Its anonymous-memory faults request order-9
 (2 MiB) THP pages (`GFP_TRANSHUGE`). Node1 has only 463 order-10 blocks and
 3.11-3.12 GiB (4.5-4.6%) of MemFree in blocks >= 2 MiB, so those allocations
 enter direct reclaim and direct compaction. Compaction scans/migrates pages
-but no resulting allocation succeeds (`compact_success=0`, `compact_fail`
-counts every attempt).
+but no local compaction attempt succeeds (`compact_success=0`,
+`compact_fail` counts every attempt). That does **not** mean the overall THP
+allocation failed; the NUMA retry path below can still satisfy it remotely.
 
 This is not a GLM-5.3 effect: GLM-5.3 was idle and its workers are not the
 processes entering direct reclaim. It is also not an artifact of the tracing
 pods: the no-debug node-exporter watch still recorded **242 compaction
 stalls/failures in 480 s** with 0 successes.
 
-### Why all 32 compactions failed: NUMA-local high-order exhaustion
+### Why all 32 compactions failed (and THP fallback stayed 0)
 
 The aggregate "463 order-10 blocks" hides the important detail: **364 are in
 DMA32**, which ordinary THP allocations do not use. More importantly, the two
@@ -63,6 +64,24 @@ range (the same range used by `kcompactd1`). The probe allocations carry
 compact the one zone that has no high-order free blocks at all, and all 32
 fail. This is direct evidence for NUMA-local high-order exhaustion; direct
 reclaim alone does **not** prove that the zone is below its low watermark.
+
+The upstream 5.14
+[`alloc_pages_vma`](https://github.com/torvalds/linux/blob/v5.14/mm/mempolicy.c#L2166-L2200)
+implementation explains why `compact_fail=32` coexists with
+`thp_fault_alloc=36` and `thp_fault_fallback=0`:
+
+1. It first tries the local/preferred node with
+   `gfp | __GFP_THISNODE | __GFP_NORETRY`.
+2. If that fails and the allocation has `__GFP_DIRECT_RECLAIM`, it retries
+   **without `__GFP_THISNODE`**, allowing remote-node memory with reclaim and
+   compaction.
+
+So the local compaction fails on node 1, but the retry can obtain a 2 MiB THP
+from node 0's remaining 0.998 GiB Movable pool. The fault is then counted as a
+successful THP allocation, not a fallback to 4 KiB pages. `compact_success`
+counts the local compaction result; it is not the final THP allocation result.
+This also means the probes can pay the local-compaction stall **and** run with
+remote-NUMA memory afterwards.
 
 Node1's NUMA node 1 still has at least ~26 GiB of low-order free memory, so
 "out of memory" is not the explanation either. The fraction of pageblocks typed
@@ -132,7 +151,9 @@ steady baseline, which is dominated by the catalog probes.
 
 - The measured compaction time is about **1.0 s per 30 s (3.5% of one CPU)**
   for the probe processes, with individual attempts up to ~81 ms. This is
-  real stall/churn, but not by itself a multi-hour slowdown.
+  real stall/churn, but not by itself a multi-hour slowdown. The 0 THP
+  fallbacks mean the probes usually still get a THP (possibly remote), not
+  that the failed compactions were harmless.
 - The larger issue is that node1 cannot satisfy high-order allocations at all:
   every direct compaction failed, and the high-order free pool was 4.5-4.6%
   of MemFree at the 14:54Z measurement. Any workload on this node that faults
