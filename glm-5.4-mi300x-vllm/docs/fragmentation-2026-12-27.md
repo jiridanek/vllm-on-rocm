@@ -1,5 +1,10 @@
 # Memory fragmentation re-check: node2 after 3h20m of GLM-5.4 serving (2026-12-27)
 
+> Follow-up 12:20-12:21Z after the P1 rollouts (generation 29, 9h51m serving):
+> order-10 free blocks fell further to 32,032-32,036 (125.1 GiB), 91.8-91.9%
+> of MemFree in >= 2 MiB; `compact_*` and `thp_fault_fallback` still 0. See
+> [fragmentation-2026-12-27-12z.md](fragmentation-2026-12-27-12z.md).
+
 Read-only repeat of the 2026-12-26 measurements on `sndgpuasw-mi300x-2` at
 01:47-01:50 UTC. Same pod `glm-5-4-5b9797f9db-thr97` (Ready, 0 restarts,
 Deployment generation 27), node up 7h20m, kernel

@@ -2,15 +2,15 @@
 
 **Status:** untested (parked for revisit) · **Priority:** P3 · **Lever:** node VM knob (`shmem_enabled`) + pod restart
 
-**Evidence:** `../docs/fragmentation-2026-12-26.md`, `../docs/fragmentation-2026-12-27.md`; `../README.md` -> "Boot stalls: KFD workqueue wedge"
+**Evidence:** `../docs/fragmentation-2026-12-26.md`, `../docs/fragmentation-2026-12-27.md`, `../docs/fragmentation-2026-12-27-12z.md`; `../README.md` -> "Boot stalls: KFD workqueue wedge"
 
 ## Hypothesis
 
 The 1 TiB host KV-offload tier is 8 x 128 GiB shared anonymous mappings
 (`rw-s /dev/zero (deleted)`, `Pss == Rss == 128 GiB`) with `ShmemHugePages: 0`
 and `MMUPageSize: 4 kB`. That is not because the buddy allocator is fragmented
-(2026-12-27: 95.4% of MemFree in blocks >= 2 MiB, `compact_*` 0, THP fault
-fallback 0) but because the node's
+(2026-12-27 12:20Z: 91.8-91.9% of MemFree in blocks >= 2 MiB, `compact_*` 0,
+THP fault fallback 0; was 95.4% earlier that day) but because the node's
 `/sys/kernel/mm/transparent_hugepage/shmem_enabled` is `[never]`. The
 `/dev/zero (deleted)` name plus `Rss == Pss` is the signature of
 `MAP_SHARED | MAP_ANONYMOUS`: Linux backs each mapping with an internal shmem
@@ -83,5 +83,17 @@ shown.
   is accounted for by consumption - `AnonHugePages` +5.9 GiB (16.8 -> 22.7
   GiB, +23.3k THP faults) and Shmem +0.5 GiB - not progressive fragmentation.
   The sub-2 MiB free pool grew to ~6.7 GiB with `compact_*` still 0 because
-  ~138 GiB of high-order free sits well above the zone watermarks. Revisit if
-  a later check shows the high-order pool shrinking further.
+  ~138 GiB of high-order free sits well above the zone watermarks.
+- Follow-up 12:20-12:21Z after the P1 rollouts (gen29, 9h51m serving): the
+  high-order pool shrank further to **32,032-32,036 order-10 blocks (125.1
+  GiB)**; **91.8-91.9%** of MemFree is in >= 2 MiB blocks, sub-2 MiB free
+  11.04-11.23 GiB, `AnonHugePages` 28.46-28.48 GiB (+5.76 GiB since 01:47),
+  `Cached` +6.7 GiB, compaction and THP fallback still 0, MemAvailable
+  855.93-856.09 GiB. Still no allocation-failure pressure, and the KV tier is
+  still 4 KiB-backed by `shmem_enabled=[never]` (each worker has its 128 GiB
+  `/dev/zero (deleted)` mapping, 4K page size, ShmemHugePages/PmdMapped 0,
+  KFD evicted_ms 0). The high-order share has now fallen 98.5% -> 95.4% ->
+  91.9% across three checks; **keep parked, keep watching, and re-check
+  before a VM/THP change or after the next serving interval.** If the trend
+  continues or compact/fallback counters become non-zero, that is the trigger
+  to revisit. Details: `../docs/fragmentation-2026-12-27-12z.md`.

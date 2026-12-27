@@ -104,6 +104,7 @@ script.
 | `docs/lessons-from-qwen-3.8.md` | Qwen3.8 notes reviewed against GLM-5.4: the gaps found (estimator-off risk, alerting, warmup nonces, cache isolation) |
 | `docs/fragmentation-2026-12-26.md` | Memory-fragmentation measurements for the KFD wedge: buddyinfo, THP/shmem policy, page tables, IOMMU |
 | `docs/fragmentation-2026-12-27.md` | Re-check after 3h20m serving: order-10 free blocks down 6.4 GiB (98.5% -> 95.4% of MemFree in >= 2 MiB), still healthy; compaction 0 |
+| `docs/fragmentation-2026-12-27-12z.md` | Third check after P1 rollouts (gen29, 9h51m): order-10 down another 12.8 GiB to 32,032-32,036 blocks; 91.8-91.9% of MemFree in >= 2 MiB, compaction/THP fallback still 0; watch |
 | `docs/prefill-interference-2026-12-26.md` | Prefill-vs-decode starvation: the 28-min cold-prefix storm in the load review + a controlled probe (4.5x per-stream drop) |
 | `docs/load-scaling-evaluation-2026-12-26.md` | Evaluation of the vLLM-vs-llm-d load write-up: what holds, the corrections, and the unmeasured projections |
 | `docs/glm-5.3-deployment-comparison.md` | Live comparison with 5.3: two 5.4 follow-up candidates (resource requests, shared-expert fusion) and the 5.3 practices not to copy |
@@ -408,6 +409,14 @@ MemFree is still in blocks >= 2 MiB (was 98.5%) - a 6.4 GiB drift into
 sub-2 MiB free, but `compact_*` counters are still 0 and `thp_fault_fallback`
 is still 0. Still not fragmented: `docs/fragmentation-2026-12-27.md`.
 
+A third check at 12:20-12:21Z, after the P1 rollouts and 9h51m on generation
+29, found order-10 **32,032-32,036 blocks (125.1 GiB)** and **91.8-91.9% of
+MemFree** in blocks >= 2 MiB; sub-2 MiB free grew to 11.0-11.2 GiB. `compact_*`
+and `thp_fault_fallback` remain 0, MemAvailable is ~856 GiB, so there is still
+no allocation-failure pressure, but the high-order share keeps falling
+(98.5% -> 95.4% -> 91.9%) and should be watched. Full numbers:
+`docs/fragmentation-2026-12-27-12z.md`.
+
 The node currently runs `transparent_hugepage=always` (`[always] madvise
 never`, measured 2026-12-26); the AMD kernel team recommends `never` on MI300
 (kfdtest/khugepaged deadlocks, GPU-2619, Slack #accel-amd-kernel-team
@@ -703,6 +712,11 @@ suspected but not confirmed. Untested mitigation candidates are tracked in
   this; see `docs/fragmentation-2026-12-26.md`. Re-checked 2026-12-27
   01:47-01:50Z: 35,300-35,326 order-10 blocks (137.9-138.0 GiB), 95.3-95.4%
   of MemFree in >= 2 MiB, compaction and THP fallback still 0 - still healthy.
+  A third check at 12:20-12:21Z after the P1 rollouts (gen29, 9h51m) found
+  32,032-32,036 order-10 blocks (125.1 GiB) and 91.8-91.9% of MemFree in
+  >= 2 MiB - further erosion (98.5 -> 95.4 -> 91.9%) but compaction and THP
+  fallback still 0; watch, do not change THP/compaction yet
+  (`docs/fragmentation-2026-12-27-12z.md`).
 - **`py-spy` and `gdb` are not in the image** - py-spy 0.4.4 was staged at
   `/modelcache/bin/py-spy` (model PVC) and `deploy/capture-hang-forensics.sh`
   uses it with `--native`; gdb is still absent.
