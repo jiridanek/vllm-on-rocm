@@ -115,6 +115,7 @@ script.
 | `todo/README.md` | Ranked mitigation backlog: one markdown per untested experiment |
 | `experiments/p1/README.md` | P1 experiment runbook: arm manifests, DSH patch, probe scripts, the live queue alert |
 | `experiments/p1/RESULTS-2026-12-27.md` | P1 applied 2026-12-27: boot wedges, arm A/B measurements, image cap 10, DSH preset cap |
+| `docs/canonical-manifest-2026-12-27.md` | Canonical gen30 manifest candidate: P1 flags preserved, interim 2048/adaptive prefill marked, max-queued-reqs 16 validated, Burstable requests, API key env-only; server dry-run passes |
 | `benchmarks/` | Raw benchmark JSON and methodology |
 
 ## Prerequisites

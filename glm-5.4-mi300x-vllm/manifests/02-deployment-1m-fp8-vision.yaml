@@ -26,6 +26,9 @@ spec:
         - name: vllm
           image: image-registry.openshift-image-registry.svc:5000/jdanek/vllm-glm54-gfx942-src@sha256:95b8fe830852d10c18ab4fde762106f231a8ce04fc70857ff3d4f0c0d42c844f
           command: ["sh", "-c"]
+          # P1 arm A is an interim cadence/ITL improvement; arm B is the
+          # validated fast-503 admission guard. See
+          # experiments/p1/RESULTS-2026-12-27.md before changing.
           args:
             - >-
               exec vllm serve /modelcache/GLM-5.4-FP8
@@ -41,6 +44,9 @@ spec:
               --max-model-len 1048576
               --max-num-seqs 8
               --max-num-batched-tokens 8192
+              --long-prefill-token-threshold 2048
+              --long-prefill-token-threshold-adaptive
+              --max-num-queued-reqs 16
               --gpu-memory-utilization 0.90
               --kv-cache-dtype fp8_e4m3
               --kv-offloading-size 1024
@@ -54,7 +60,6 @@ spec:
               --enable-auto-tool-choice
               --reasoning-parser glm47
               --disable-log-requests
-              --api-key $(VLLM_API_KEY)
               --safetensors-load-strategy prefetch
           ports:
             - name: http
@@ -107,6 +112,7 @@ spec:
               value: "3600"
             - name: VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS
               value: "3600"
+            # vLLM reads VLLM_API_KEY directly; keep it out of argv/ps.
             - name: VLLM_API_KEY
               valueFrom:
                 secretKeyRef:
@@ -128,6 +134,11 @@ spec:
           resources:
             requests:
               amd.com/gpu: "8"
+              # Burstable scheduling hygiene: no CPU/memory limits. The
+              # 1200Gi memory request fits node2's ~1969Gi allocatable under
+              # the Recreate strategy.
+              cpu: "24"
+              memory: "1200Gi"
             limits:
               amd.com/gpu: "8"
           volumeMounts:
