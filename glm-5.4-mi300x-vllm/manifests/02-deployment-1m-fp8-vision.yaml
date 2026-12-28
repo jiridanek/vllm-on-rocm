@@ -28,12 +28,11 @@ spec:
         - name: vllm
           image: image-registry.openshift-image-registry.svc:5000/jdanek/vllm-glm54-gfx942-src@sha256:95b8fe830852d10c18ab4fde762106f231a8ce04fc70857ff3d4f0c0d42c844f
           command: ["sh", "-c"]
-          # Arm 5 (2026-12-28): six wedges show concurrent long prefills
-          # desync TP ranks regardless of KV saturation (seqs=2 wedged at 72%).
-          # Last untested lever: the MTP speculative path whose attention
-          # metadata rebuild was flagged at boot. Comments stay OUTSIDE the
-          # folded args scalar - inside it they comment out every flag after
-          # them.
+          # Restored to canonical (2026-12-28): seven arms show concurrent
+          # >=500k prefills deadlock this stack regardless of MTP, chunk size,
+          # seqs cap, or KV mode. MTP speculative decoding restored (validated
+          # serving config). Comments stay OUTSIDE the folded args scalar -
+          # inside it they comment out every flag after them.
           args:
             - >-
               exec vllm serve /modelcache/GLM-5.4-FP8
@@ -60,6 +59,7 @@ spec:
               --compilation-config '{"custom_ops":["all"],"cudagraph_mode":"FULL_DECODE_ONLY","cudagraph_capture_sizes":[1,2,3,4,5,6,12]}'
               --linear-backend aiter
               --moe-backend aiter
+              --speculative-config '{"method":"mtp","num_speculative_tokens":5,"use_local_argmax_reduction":false}'
               --tool-call-parser glm47
               --enable-auto-tool-choice
               --reasoning-parser glm47
