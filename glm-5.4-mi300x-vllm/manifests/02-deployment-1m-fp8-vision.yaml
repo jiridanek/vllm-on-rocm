@@ -57,7 +57,7 @@ spec:
             - --max-num-batched-tokens
             - "16384"
             - --long-prefill-token-threshold
-            - "2048"
+            - "1024"
             - --max-num-queued-reqs
             - "16"
             - --gpu-memory-utilization
