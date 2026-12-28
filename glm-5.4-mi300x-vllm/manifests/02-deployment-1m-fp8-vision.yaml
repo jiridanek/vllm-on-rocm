@@ -28,12 +28,11 @@ spec:
         - name: vllm
           image: image-registry.openshift-image-registry.svc:5000/jdanek/vllm-glm54-gfx942-src@sha256:95b8fe830852d10c18ab4fde762106f231a8ce04fc70857ff3d4f0c0d42c844f
           command: ["sh", "-c"]
-          # Arm 3b (2026-12-28): four TP-desync wedges all hit ~100% KV during
-          # 8192-token long-prefill chunks; 512-token chunks shorten each
-          # attention step ~16x and give preemption 16x more intervention
-          # points. Comments must stay OUTSIDE the folded args scalar: inside
-          # it they comment out every flag after them, which is what broke the
-          # gen-34..36 boots.
+          # Arm 4 (2026-12-28): five wedges (canonical, extensible, sparse-off,
+          # 512-chunk) all desync TP ranks at ~100% KV. Cap running sequences so
+          # concurrent-prefill KV stays under the pool (2x563k fits 1.49M).
+          # Threshold restored to canonical. Comments stay OUTSIDE the folded
+          # args scalar - inside it they comment out every flag after them.
           args:
             - >-
               exec vllm serve /modelcache/GLM-5.4-FP8
@@ -47,9 +46,10 @@ spec:
               '{"videos_kwargs": {"max_image_tokens": 8192}}'
               --tensor-parallel-size 8
               --max-model-len 1048576
-              --max-num-seqs 8
+              --max-num-seqs 2
               --max-num-batched-tokens 8192
-              --long-prefill-token-threshold 512
+              --long-prefill-token-threshold 2048
+              --long-prefill-token-threshold-adaptive
               --max-num-queued-reqs 16
               --gpu-memory-utilization 0.90
               --kv-cache-dtype fp8_e4m3
