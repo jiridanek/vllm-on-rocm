@@ -112,6 +112,14 @@ spec:
               value: "3600"
             - name: VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS
               value: "3600"
+            # W5 shutdown fix (prepared 2026-12-28; validate on the boot after
+            # next): vllm/v1/executor/multiproc_executor.py gives TP workers
+            # only 5 s before SIGTERM/SIGKILL. On the 2026-12-28 restart that
+            # killed 7 of 8 workers mid-cleanup; their VRAM drained kernel-side
+            # for ~1 h and wedged the next boot's kfd open. 90 s stays inside
+            # the 120 s terminationGracePeriodSeconds.
+            - name: VLLM_WORKER_SHUTDOWN_TIMEOUT_SECONDS
+              value: "90"
             # vLLM reads VLLM_API_KEY directly; keep it out of argv/ps.
             - name: VLLM_API_KEY
               valueFrom:
