@@ -1,0 +1,81 @@
+SAMPLER_START 2026-12-28T15:15:48Z uptime=161346
+T 2026-12-28T15:15:48Z +0s
+  mem MemFree=154934548 Shmem=1083717580 PageTables=183996 ShmemHugePages=1082753024 Unevictable=251452
+  vm pgmigrate_success=12 compact_stall=0 oom_kill=0
+  vram_used 195959316480 196663963648 196663959552 196571684864 196471021568 196462628864 196504571904 196672348160
+  procs 2319198(vllm,1.2%,1689MB)[do_poll.constprop.0] 2345106(VLLM::EngineCor,46.9%,1781MB)[-] 2345519(VLLM::Worker_TP,399%,138717MB)[-] 2345520(VLLM::Worker_TP,398%,138719MB)[-] 2345521(VLLM::Worker_TP,396%,138730MB)[-] 2345523(VLLM::Worker_TP,397%,138708MB)[-] 2345527(VLLM::Worker_TP,395%,138702MB)[-] 2345528(VLLM::Worker_TP,390%,138701MB)[-] 2345529(VLLM::Worker_TP,388%,138713MB)[-] 2345530(VLLM::Worker_TP,389%,138727MB)[-] 
+  vllm_args 2345106:VLLM::EngineCore 2345519:VLLM::Worker_TP0 2345520:VLLM::Worker_TP1 2345521:VLLM::Worker_TP3 2345523:VLLM::Worker_TP2 2345527:VLLM::Worker_TP4 2345528:VLLM::Worker_TP5 2345529:VLLM::Worker_TP6 2345530:VLLM::Worker_TP7 
+  threads 2207791/2207791(kworker/152:2-events,10.8%,I)[worker_thread] 2253440/2253440(kworker/135:0-events,13.9%,I)[worker_thread] 2305987/2305987(kworker/121:1-events,39.9%,I)[worker_thread] 2315867/2315867(kworker/32:0-mm_percpu_wq,61.4%,I)[worker_thread] 
+  hung_task_lines=0
+T 2026-12-28T15:15:53Z +5s
+  mem MemFree=155463620 Shmem=1083256964 PageTables=180892 ShmemHugePages=1082617856 Unevictable=251452
+  vm pgmigrate_success=12 compact_stall=0 oom_kill=0
+  vram_used 188101062656 188512108544 188604379136 188562436096 188419829760 188411437056 188453380096 188520493056
+  procs 2319198(vllm,1.2%,1689MB)[do_poll.constprop.0] 2345106(VLLM::EngineCor,46.8%,1781MB)[hrtimer_nanosleep] 2345519(VLLM::Worker_TP,398%,138630MB)[futex_wait_queue] 2345520(VLLM::Worker_TP,397%,138651MB)[futex_wait_queue] 2345521(VLLM::Worker_TP,395%,138646MB)[futex_wait_queue] 2345523(VLLM::Worker_TP,396%,138642MB)[futex_wait_queue] 2345527(VLLM::Worker_TP,394%,138619MB)[futex_wait_queue] 2345528(VLLM::Worker_TP,389%,138638MB)[futex_wait_queue] 2345529(VLLM::Worker_TP,388%,138644MB)[futex_wait_queue] 2345530(VLLM::Worker_TP,388%,138660MB)[futex_wait_queue] 
+  vllm_args 2345106:VLLM::EngineCore 2345519:VLLM::Worker_TP0 2345520:VLLM::Worker_TP1 2345521:VLLM::Worker_TP3 2345523:VLLM::Worker_TP2 2345527:VLLM::Worker_TP4 2345528:VLLM::Worker_TP5 2345529:VLLM::Worker_TP6 2345530:VLLM::Worker_TP7 
+  threads 2207791/2207791(kworker/152:2-events,10.8%,I)[worker_thread] 2253440/2253440(kworker/135:0-mm_percpu_wq,13.9%,I)[worker_thread] 2305987/2305987(kworker/121:1-mm_percpu_wq,39.8%,I)[worker_thread] 2315867/2315867(kworker/32:0-mm_percpu_wq,61.3%,I)[worker_thread] 2356897/2356897(kworker/u900:30+ttm,0.0%,D<)[dma_fence_default_wait] 2356899/2356899(kworker/u900:32+ttm,0.0%,D<)[dma_fence_default_wait] 2356919/2356919(kworker/u901:28+ttm,0.0%,D<)[dma_fence_default_wait] 
+  hung_task_lines=0
+T 2026-12-28T15:15:59Z +11s
+  mem MemFree=589865108 Shmem=673919756 PageTables=117468 ShmemHugePages=673679360 Unevictable=251372
+  vm pgmigrate_success=12 compact_stall=0 oom_kill=0
+  vram_used 145735544832 185452924928 148392636416 140452818944 185461309440 185452916736 185494859776 185461309440
+  procs 2319198(vllm,1.2%,1689MB)[do_poll.constprop.0] 2345106(VLLM::EngineCor,46.6%,1781MB)[hrtimer_nanosleep] 2345520(VLLM::Worker_TP,396%,0MB)[-] 2345521(VLLM::Worker_TP,394%,0MB)[-] 2345523(VLLM::Worker_TP,395%,0MB)[-] 2345527(VLLM::Worker_TP,393%,0MB)[-] 2345528(VLLM::Worker_TP,387%,0MB)[-] 2345529(VLLM::Worker_TP,386%,0MB)[-] 2345530(VLLM::Worker_TP,386%,0MB)[-] 
+  vllm_args 2345106:VLLM::EngineCore 2345520:[VLLM::Worker_TP] 2345521:[VLLM::Worker_TP] <defunct> 2345523:[VLLM::Worker_TP] <defunct> 2345527:[VLLM::Worker_TP] <defunct> 2345528:[VLLM::Worker_TP] 2345529:[VLLM::Worker_TP] 2345530:[VLLM::Worker_TP] 
+  threads 2207791/2207791(kworker/152:2-events,10.8%,I)[worker_thread] 2253440/2253440(kworker/135:0-events,13.9%,I)[worker_thread] 2305987/2305987(kworker/121:1-events,39.8%,I)[worker_thread] 2315867/2315867(kworker/32:0-events,61.2%,I)[worker_thread] 2356869/2356869(kworker/u900:6+ttm,0.0%,D<)[dma_fence_default_wait] 2356872/2356872(kworker/u900:8+ttm,0.0%,D<)[dma_fence_default_wait] 2356879/2356879(kworker/u900:14+ttm,0.0%,D<)[dma_fence_default_wait] 2356880/2356880(kworker/u900:15+ttm,0.0%,D<)[dma_fence_default_wait] 2356884/2356884(kworker/u900:17+ttm,0.0%,D<)[dma_fence_default_wait] 2356885/2356885(kworker/u900:18+ttm,0.0%,D<)[dma_fence_default_wait] 2356888/2356888(kworker/u900:21+ttm,0.0%,D<)[dma_fence_default_wait] 2356889/2356889(kworker/u900:22+ttm,0.0%,D<)[dma_fence_default_wait] 2356890/2356890(kworker/u900:23+ttm,0.0%,D<)[dma_fence_default_wait] 2356891/2356891(kworker/u900:24+ttm,0.0%,D<)[dma_fence_default_wait] 2356893/2356893(kworker/u900:26+ttm,0.0%,D<)[dma_fence_default_wait] 2356894/2356894(kworker/u900:27+ttm,0.0%,D<)[dma_fence_default_wait] 2356895/2356895(kworker/u900:28+ttm,0.0%,D<)[dma_fence_default_wait] 2356896/2356896(kworker/u900:29+ttm,0.0%,D<)[dma_fence_default_wait] 2356897/2356897(kworker/u900:30+ttm,0.0%,D<)[dma_fence_default_wait] 2356899/2356899(kworker/u900:32+ttm,0.0%,D<)[dma_fence_default_wait] 2356910/2356910(kworker/u901:18+ttm,0.0%,D<)[dma_fence_default_wait] 2356911/2356911(kworker/u901:20+ttm,0.0%,D<)[dma_fence_default_wait] 2356914/2356914(kworker/u901:23+ttm,0.0%,D<)[dma_fence_default_wait] 2356915/2356915(kworker/u901:24+ttm,0.0%,D<)[dma_fence_default_wait] 2356917/2356917(kworker/u901:26+ttm,0.0%,D<)[dma_fence_default_wait] 2356919/2356919(kworker/u901:28+ttm,0.0%,D<)[dma_fence_default_wait] 2356921/2356921(kworker/u901:30+ttm,0.0%,D<)[dma_fence_default_wait] 2356922/2356922(kworker/u901:31+ttm,0.0%,D<)[dma_fence_default_wait] 
+  hung_task_lines=0
+T 2026-12-28T15:16:04Z +16s
+  mem MemFree=1335586804 Shmem=105892 PageTables=29324 ShmemHugePages=0 Unevictable=251300
+  vm pgmigrate_success=12 compact_stall=0 oom_kill=0
+  vram_used 297771008 75174125568 297771008 297771008 75176222720 75178319872 75222360064 75174125568
+  procs 
+  vllm_args 
+  threads 2207791/2207791(kworker/152:2-events,10.8%,I)[worker_thread] 2253440/2253440(kworker/135:0-events,13.9%,I)[worker_thread] 2305987/2305987(kworker/121:1-mm_percpu_wq,39.8%,I)[worker_thread] 2315867/2315867(kworker/32:0-events,61.1%,I)[worker_thread] 2344985/2344985(kworker/u900:0+ttm,0.0%,D<)[dma_fence_default_wait] 2345007/2345007(kworker/u900:16+ttm,0.0%,D<)[dma_fence_default_wait] 2345012/2345012(kworker/u901:10+ttm,0.0%,D<)[dma_fence_default_wait] 2345020/2345020(kworker/u901:19+ttm,0.0%,D<)[dma_fence_default_wait] 2356840/2356840(kworker/u901:0+ttm,0.0%,D<)[dma_fence_default_wait] 2356843/2356843(kworker/u901:1+ttm,0.0%,D<)[dma_fence_default_wait] 2356844/2356844(kworker/u900:1+ttm,0.0%,D<)[dma_fence_default_wait] 2356845/2356845(kworker/u901:2+ttm,0.0%,D<)[dma_fence_default_wait] 2356863/2356863(kworker/u901:3+ttm,0.0%,D<)[dma_fence_default_wait] 2356864/2356864(kworker/u900:2+ttm,0.0%,D<)[dma_fence_default_wait] 2356865/2356865(kworker/u900:3+ttm,0.0%,D<)[dma_fence_default_wait] 2356866/2356866(kworker/u901:4+ttm,0.0%,D<)[dma_fence_default_wait] 2356867/2356867(kworker/u900:4+ttm,0.0%,D<)[dma_fence_default_wait] 2356868/2356868(kworker/u900:5+ttm,0.0%,D<)[dma_fence_default_wait] 2356870/2356870(kworker/u901:5+ttm,0.0%,D<)[dma_fence_default_wait] 2356871/2356871(kworker/u900:7+ttm,0.0%,D<)[dma_fence_default_wait] 2356873/2356873(kworker/u901:6+ttm,0.0%,D<)[dma_fence_default_wait] 2356874/2356874(kworker/u900:9+ttm,0.0%,D<)[dma_fence_default_wait] 2356875/2356875(kworker/u900:10+ttm,0.0%,D<)[dma_fence_default_wait] 2356876/2356876(kworker/u900:11+ttm,0.0%,D<)[dma_fence_default_wait] 2356877/2356877(kworker/u900:12+ttm,0.0%,D<)[dma_fence_default_wait] 2356878/2356878(kworker/u900:13+ttm,0.0%,D<)[dma_fence_default_wait] 2356886/2356886(kworker/u900:19+ttm,0.0%,D<)[dma_fence_default_wait] 2356887/2356887(kworker/u900:20+ttm,0.0%,D<)[dma_fence_default_wait] 2356892/2356892(kworker/u900:25+ttm,0.0%,D<)[dma_fence_default_wait] 2356900/2356900(kworker/u901:7+ttm,0.0%,D<)[dma_fence_default_wait] 2356901/2356901(kworker/u901:8+ttm,0.0%,D<)[dma_fence_default_wait] 2356902/2356902(kworker/u901:9+ttm,0.0%,D<)[dma_fence_default_wait] 2356903/2356903(kworker/u901:11+ttm,0.0%,D<)[dma_fence_default_wait] 2356904/2356904(kworker/u901:12+ttm,0.0%,D<)[dma_fence_default_wait] 2356905/2356905(kworker/u901:13+ttm,0.0%,D<)[dma_fence_default_wait] 2356906/2356906(kworker/u901:14+ttm,0.0%,D<)[dma_fence_default_wait] 2356907/2356907(kworker/u901:15+ttm,0.0%,D<)[dma_fence_default_wait] 2356908/2356908(kworker/u901:16+ttm,0.0%,D<)[dma_fence_default_wait] 2356909/2356909(kworker/u901:17+ttm,0.0%,D<)[dma_fence_default_wait] 2356912/2356912(kworker/u901:21+ttm,0.0%,D<)[dma_fence_default_wait] 2356913/2356913(kworker/u901:22+ttm,0.0%,D<)[dma_fence_default_wait] 2356916/2356916(kworker/u901:25+ttm,0.0%,D<)[dma_fence_default_wait] 2356918/2356918(kworker/u901:27+ttm,0.0%,D<)[dma_fence_default_wait] 2356920/2356920(kworker/u901:29+ttm,0.0%,D<)[dma_fence_default_wait] 
+  hung_task_lines=0
+T 2026-12-28T15:16:09Z +21s
+  mem MemFree=1469571568 Shmem=105892 PageTables=28836 ShmemHugePages=0 Unevictable=251300
+  vm pgmigrate_success=12 compact_stall=0 oom_kill=0
+  vram_used 297771008 297771008 297771008 297771008 297771008 297771008 297771008 297771008
+  procs 
+  vllm_args 
+  threads 2207791/2207791(kworker/152:2-mm_percpu_wq,10.8%,I)[worker_thread] 2253440/2253440(kworker/135:0-events,13.9%,I)[worker_thread] 2305987/2305987(kworker/121:1-mm_percpu_wq,39.7%,I)[worker_thread] 2315867/2315867(kworker/32:0-mm_percpu_wq,61.0%,I)[worker_thread] 
+  hung_task_lines=0
+T 2026-12-28T15:16:15Z +27s
+  mem MemFree=1603874280 Shmem=105892 PageTables=28868 ShmemHugePages=0 Unevictable=251300
+  vm pgmigrate_success=12 compact_stall=0 oom_kill=0
+  vram_used 297771008 297771008 297771008 297771008 297771008 297771008 297771008 297771008
+  procs 
+  vllm_args 
+  threads 2207791/2207791(kworker/152:2-mm_percpu_wq,10.8%,I)[worker_thread] 2253440/2253440(kworker/135:0-events,13.9%,I)[worker_thread] 2305987/2305987(kworker/121:1-mm_percpu_wq,39.7%,I)[worker_thread] 2315867/2315867(kworker/32:0-mm_percpu_wq,60.9%,I)[worker_thread] 
+  hung_task_lines=0
+T 2026-12-28T15:16:20Z +32s
+  mem MemFree=1741423772 Shmem=105892 PageTables=28868 ShmemHugePages=0 Unevictable=251300
+  vm pgmigrate_success=12 compact_stall=0 oom_kill=0
+  vram_used 297771008 297771008 297771008 297771008 297771008 297771008 297771008 297771008
+  procs 
+  vllm_args 
+  threads 2207791/2207791(kworker/152:2-mm_percpu_wq,10.8%,I)[worker_thread] 2253440/2253440(kworker/135:0-events,13.9%,I)[worker_thread] 2305987/2305987(kworker/121:1-mm_percpu_wq,39.7%,I)[worker_thread] 2315867/2315867(kworker/32:0-mm_percpu_wq,60.8%,I)[worker_thread] 
+  hung_task_lines=0
+T 2026-12-28T15:16:25Z +37s
+  mem MemFree=1881194768 Shmem=105828 PageTables=28860 ShmemHugePages=0 Unevictable=251300
+  vm pgmigrate_success=12 compact_stall=0 oom_kill=0
+  vram_used 297771008 297771008 297771008 297771008 297771008 297771008 297771008 297771008
+  procs 
+  vllm_args 
+  threads 2207791/2207791(kworker/152:2-mm_percpu_wq,10.8%,I)[worker_thread] 2253440/2253440(kworker/135:0-events,13.9%,I)[worker_thread] 2305987/2305987(kworker/121:1-mm_percpu_wq,39.6%,I)[worker_thread] 2315867/2315867(kworker/32:0-mm_percpu_wq,60.7%,I)[worker_thread] 
+  hung_task_lines=0
+T 2026-12-28T15:16:31Z +43s
+  mem MemFree=2021828884 Shmem=105828 PageTables=28884 ShmemHugePages=0 Unevictable=251300
+  vm pgmigrate_success=12 compact_stall=0 oom_kill=0
+  vram_used 297771008 297771008 297771008 297771008 297771008 297771008 297771008 297771008
+  procs 
+  vllm_args 
+  threads 2207791/2207791(kworker/152:2-mm_percpu_wq,10.8%,I)[worker_thread] 2253440/2253440(kworker/135:0-events,13.9%,I)[worker_thread] 2305987/2305987(kworker/121:1-mm_percpu_wq,39.6%,I)[worker_thread] 2315867/2315867(kworker/32:0-mm_percpu_wq,60.6%,I)[worker_thread] 2357483/2357483(lvm,0.0%,D)[x64_sys_io_destroy] 
+  hung_task_lines=0
+T 2026-12-28T15:16:36Z +48s
+  mem MemFree=2020547736 Shmem=105996 PageTables=64084 ShmemHugePages=0 Unevictable=251300
+  vm pgmigrate_success=12 compact_stall=0 oom_kill=0
+  vram_used 297771008 297771008 297771008 297771008 297771008 297771008 297771008 297771008
+  procs 2358057(vllm,1124%,781MB)[-] 
+  vllm_args 
+  threads 2207791/2207791(kworker/152:2-mm_percpu_wq,10.8%,I)[worker_thread] 2253440/2253440(kworker/135:0-mm_percpu_wq,13.9%,I)[worker_thread] 2305987/2305987(kworker/121:1-events,39.5%,I)[worker_thread] 2315867/2315867(kworker/32:0-mm_percpu_wq,60.6%,I)[worker_thread] 
+  hung_task_lines=0
