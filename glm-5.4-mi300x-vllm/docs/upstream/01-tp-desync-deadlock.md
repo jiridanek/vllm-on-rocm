@@ -35,3 +35,5 @@ sorting, and `ncclAllReduce`. Artifacts:
    prep path under batched long-context metadata.
 2. Wire a process-group/NCCL watchdog timeout so a desync CRASHES the pod
    instead of wedging silently behind a green `/health`.
+
+*Filed as [vllm-project/vllm#78567](https://github.com/vllm-project/vllm/issues/78567) on 2026-12-29.*

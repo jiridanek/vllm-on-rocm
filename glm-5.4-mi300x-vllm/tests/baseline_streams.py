@@ -28,7 +28,11 @@ import time
 import urllib.error
 import urllib.request
 
-TOKENS_PER_LINE = 38.4  # calibrated 2026-12-28: usage reported 11167 tokens
+# Calibrated 2026-12-29 across three runs: 42.14 (7812 lines), 45.2 (7000
+# lines) tokens/line; the ratio drifts with line count, so treat --prompt-tokens
+# as +/-5% and prefer --lines for exact sizing. History: 38.4 (2026-12-28,
+# undershot at scale).
+TOKENS_PER_LINE = 44.0
 LINE_RE = re.compile(r'^([a-zA-Z_:][a-zA-Z0-9_:]*)(?:\{(.*)\})?\s+(\S+)$')
 
 COUNTERS = [

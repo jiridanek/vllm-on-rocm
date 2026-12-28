@@ -19,3 +19,5 @@ zero streamed chunks for all ten requests (see
    vllm-rs, failing when EngineCore stops stepping.
 2. Emit an SSE error event (or 503 before headers) when the engine is
    known-stuck, instead of a clean empty 200.
+
+*Filed as [vllm-project/vllm#78568](https://github.com/vllm-project/vllm/issues/78568) on 2026-12-29.*

@@ -23,3 +23,15 @@ gracefully`), shrinking the residual drain from ~175 to ~107 GiB/card.
 **Asks:**
 1. Raise the default, or scale it with TP size / allocated VRAM on ROCm.
 2. Log a prominent warning when SIGKILL interrupts active HIP/KFD cleanup.
+
+**Addendum (post-fix observation):** with the 135 s timeout in place, the
+`kfd_open` wedge still occurs on a minority of boots after GRACEFUL exits:
+4 of 5 clean-shutdown rollouts wedged for 23.5-29 min before self-clearing
+(pod silent between the startup banner and EngineCore init; worker stuck in
+`flush_workqueue`, D state, 0% CPU). Exit cleanliness is not the predictor -
+the two boots after force-killed/OOM pods came up clean (after the residual
+VRAM released). The pending-teardown-work flush is stochastic; a boot-time
+watchdog that detects the D-state `flush_workqueue` and logs it loudly would
+save operators the 25-minute wait-and-see.
+
+*Filed as [vllm-project/vllm#78570](https://github.com/vllm-project/vllm/issues/78570) on 2026-12-29.*

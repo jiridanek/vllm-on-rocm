@@ -361,3 +361,16 @@ TP8 + `--max-num-batched-tokens 16384` + fixed `--long-prefill-token-threshold
 Dropped vs gen 45: fusion env (neutral, never desync-tested), adaptive
 threshold (measured 1.27 s stall), EP8-on-TP8 (decode -8%, no aggregate gain),
 node2 shmem THP (GPU-2619 risk > 6 s unmap gain).
+
+## KFD wedge episodes 5-8: exit-type classification (2026-12-29)
+
+Carbon hypothesized the wedges correlate with crash/OOM exits. The data says
+the opposite: all four wedges followed graceful (Completed) exits; the two
+boots after force-killed/crash-looping pods came up clean (after residual
+VRAM released). Clean-exit boots: 4 wedged (23.5-29 min, all self-cleared),
+1 clean - an ~80% wedge rate after graceful exits. The kfd_create_process
+workqueue flush can block regardless of how the previous pod exited; a
+flush_workqueue D-state watchdog at boot would remove the guesswork.
+Carbon's two mitigation suggestions were already in place:
+terminationGracePeriodSeconds is 180 (> the 135 s env) and the pod already
+runs Burstable (cpu 24 / memory 1200Gi requests).
