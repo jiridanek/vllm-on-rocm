@@ -68,7 +68,8 @@ acceptance is poor at long context and the draft overhead dominates.
 ## Warm turns: GPU-cache residual, not the tier
 
 - Exact-match 200k rerun: TTFT 4.3-10.1 s (38x faster than cold) - but
-  those blocks were still GPU-resident.
+  those blocks were still GPU-resident. A fully GPU-resident 997k context
+  gives **0.4 s TTFT** (measured in-pod) - the warm path scales to 1M.
 - Realistic multi-turn (12 streams, 150k bases, exact history replay +
   append): **cached_tokens = 0 on every follow-up**, TTFT p50 234 s - the
   GPU cache evicts ~25% per turn at that occupancy and the evicted blocks
@@ -109,7 +110,7 @@ whole prefix cache).
    `tests/baseline_streams.py --streams 10 --prompt-tokens 500000`.
 2. Batch path accepts over-length prompts (1.1M > max_model_len) with empty
    200s; single stream 400s correctly.
-3. The ~600 s stream cutoff (source unidentified; route allows 3600 s).
+3. The ~600 s stream cutoff: behaves as a no-first-byte idle timeout (all observed clips were prefill-starved streams at 600-616 s elapsed; active streams completing in 70-257 s survive both via the route and in-pod; warm-cache 1M TTFT is sub-second, cold single-1M TTFT 331-383 s - serialized cold turns fit under it). Source still unidentified; an SSE heartbeat upstream would make it moot.
 4. The tier's async loads arrive after prefill recomputes (deferred lookups
    >10 s) - the offload connector cannot accelerate warm turns.
 
