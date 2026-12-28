@@ -1,0 +1,16 @@
+# py-spy sweep of all 8 TP workers, arm-1 wedge (10x1M on extensible KV), 2026-12-28 ~05:20Z
+# EngineCore (239): shm_broadcast.spin_until_readable <- collective_rpc.wait_for_response (same as all wedges)
+worker 539 (TP1): HIPBackend.get_tensor_specialization (triton/backends/amd/compiler.py:238) <- JITFunction.run  [TRITON JIT RECOMPILE MID-FORWARD]
+worker 541 (TP3): idle in worker_busy_loop -> MessageQueue.dequeue spin
+worker 543 (TP0): idle in worker_busy_loop -> MessageQueue.dequeue spin
+worker 545 (TP2): SparseMLACommonMetadataBuilder.build (sparse_mla_attention.py:532) <- ROCMAiterMLASparseMetadataBuilder.build (rocm_aiter_mla_sparse.py:816)
+worker 547 (TP4): idle in worker_busy_loop -> MessageQueue.dequeue spin
+worker 548 (TP7): idle in worker_busy_loop -> MessageQueue.dequeue spin
+worker 549 (TP5): _fused_q_slice (deepseek_v32/common/kernels.py:1206) <- fused_q <- GlmLoopROCmAttention._fused_attention (attention.py:254)
+worker 550 (TP6): idle in worker_busy_loop -> MessageQueue.dequeue spin
+
+# Interpretation: three ranks stuck in HOST-side attention prep (one in a fresh
+# Triton specialization compile); the others wait at the collective; RCCL has no
+# timeout, so the TP allReduce blocks forever. Same family as the gen-30 10x1M
+# wedge (TP3 in SparseAttnIndexer.forward_hip) and the gen-31 10x500k wedge
+# (TP2 in fused_q Triton launch).
