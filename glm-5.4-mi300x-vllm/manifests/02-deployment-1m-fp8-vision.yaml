@@ -28,11 +28,12 @@ spec:
         - name: vllm
           image: image-registry.openshift-image-registry.svc:5000/jdanek/vllm-glm54-gfx942-src@sha256:95b8fe830852d10c18ab4fde762106f231a8ce04fc70857ff3d4f0c0d42c844f
           command: ["sh", "-c"]
-          # Arm 4 (2026-12-28): five wedges (canonical, extensible, sparse-off,
-          # 512-chunk) all desync TP ranks at ~100% KV. Cap running sequences so
-          # concurrent-prefill KV stays under the pool (2x563k fits 1.49M).
-          # Threshold restored to canonical. Comments stay OUTSIDE the folded
-          # args scalar - inside it they comment out every flag after them.
+          # Arm 5 (2026-12-28): six wedges show concurrent long prefills
+          # desync TP ranks regardless of KV saturation (seqs=2 wedged at 72%).
+          # Last untested lever: the MTP speculative path whose attention
+          # metadata rebuild was flagged at boot. Comments stay OUTSIDE the
+          # folded args scalar - inside it they comment out every flag after
+          # them.
           args:
             - >-
               exec vllm serve /modelcache/GLM-5.4-FP8
@@ -46,7 +47,7 @@ spec:
               '{"videos_kwargs": {"max_image_tokens": 8192}}'
               --tensor-parallel-size 8
               --max-model-len 1048576
-              --max-num-seqs 2
+              --max-num-seqs 8
               --max-num-batched-tokens 8192
               --long-prefill-token-threshold 2048
               --long-prefill-token-threshold-adaptive
@@ -59,7 +60,6 @@ spec:
               --compilation-config '{"custom_ops":["all"],"cudagraph_mode":"FULL_DECODE_ONLY","cudagraph_capture_sizes":[1,2,3,4,5,6,12]}'
               --linear-backend aiter
               --moe-backend aiter
-              --speculative-config '{"method":"mtp","num_speculative_tokens":5,"use_local_argmax_reduction":false}'
               --tool-call-parser glm47
               --enable-auto-tool-choice
               --reasoning-parser glm47
