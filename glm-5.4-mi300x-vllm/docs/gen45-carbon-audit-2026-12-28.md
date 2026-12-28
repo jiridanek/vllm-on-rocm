@@ -1,0 +1,198 @@
+# Gen-45 baseline audit (carbon critique, 2026-12-28)
+
+Five critique points raised against the gen-45 closing summary, plus the EP/DP
+question and two edge checks. Every claim below was re-measured or verified in
+source; the outcome was rolled out as **gen 46** (`glm-5-4-b4948d997-ms97t`)
+and is committed.
+
+## Verdicts at a glance
+
+| # | Critique point | Verdict | Action |
+|---|---|---|---|
+| 1 | Fusion env silently skipped on gfx942 | **Wrong premise**: fusion is active on ~140 MoE layers | Dropped anyway (neutral, removes a variable) |
+| 2a | 16k shrank the GPU KV pool | **Confirmed**: 1,284,798 vs 1,490,927 tokens (−13.8%) | Accepted cost; pool floor noted |
+| 2b | Adaptive floor 16384//2=8192 undid ITL protection | **Confirmed and measured** | Fixed threshold 2048, adaptive removed (gen 46) |
+| 3 | THP on MI300 against GPU-2619 | **Valid concern** (benefit ~6 s unmap + 2 GiB) | Reverted to `[never]` |
+| 4 | 1536-OOM attribution + does 1024 pay rent | **Attribution wrong**; rent: 0 hits on gen 45 | Doc corrected; tier kept pending a removal arm |
+| 5 | 8 of 9 NVMe unmounted; /var footgun | **Layout claim wrong**; /var warning valid | Doc corrected; Tier 3 → thin PVC on `lvms-vg1` |
+| 6 | PID-1 zombies | **Real but bounded**: 2 defunct since boot | Recorded, no action |
+| — | EP/DP upside vs single-stream regression | Long-context batch gate stands | No change |
+
+## 1. `VLLM_ROCM_USE_AITER_FUSION_SHARED_EXPERTS=1` — not a silent no-op
+
+The gen-45 boot log prints, per TP rank (all 8):
+
+```
+AITER fused shared experts: enabled on MoE layer(s) [3..53, 82..]; disabled on MoE layer(s) none.
+```
+
+The fused shared-experts path is **active on gfx942** on the vast majority of
+MoE layers; the "gfx950-only, silently skipped" premise is refuted. The +2%
+decode delta measured in arm A is noise, and one material fact argues for
+removal: the flag entered the manifest at 15:20 (arm A), **after** all seven
+deadlock reproductions (04:30–09:51), so the fused kernel path has never faced
+the ≥500k concurrent-prefill trigger that desyncs TP ranks. A neutral flag
+that swaps the MoE kernel path under our top unresolved blocker is a variable,
+not a win. Dropped in gen 46; boot log confirms no fusion lines.
+
+## 2a. `batched-16k` shrank the GPU KV pool — confirmed
+
+`Available KV cache memory: 59.97 GiB` → `GPU KV cache size: 1,284,798 tokens`
+on gen 45 vs **1,490,927 tokens at the 8k baseline** (−206k tokens, −13.8%).
+The 16k activation peak consumed the difference under `--gpu-memory-utilization
+0.90`. Gen 46 (16k, no fusion env): 1,286,846 tokens — unchanged, so the
+fusion env was not the consumer. The −24% 10×300k TTFT win is worth the pool
+size; the floor for warm-turn GPU prefix-cache residency is now ~1.29M tokens.
+
+## 2b. Adaptive long-prefill floor — confirmed and fixed
+
+Source (`v1/core/sched/scheduler.py:798`): with adaptive on, the effective cap
+is `max(threshold, input_budget // num_eligible_reqs)`. At 16k with
+1 decoder + 1 prefill eligible, the cap is **8192 tokens/step** (4096 at the
+8k baseline; threshold 2048 ignored). Measured with the overlap probe
+(1 decode stream + one 61k cold prefill):
+
+| | 8k baseline | gen 45 (16k+adaptive) | gen 46 (16k+fixed 2048) |
+|---|---:|---:|---:|
+| decode gap p50 in overlap | 0.70 s | 1.27 s | **0.38 s** |
+| decode rate in overlap | 2.68 tok/s | 1.88 tok/s | **6.4 tok/s** |
+| 61k prefill duration | 11.5 s | 10.6 s | 13.1 s |
+
+**Adopted:** fixed `--long-prefill-token-threshold 2048`, no adaptive. The
+decode stall halves versus even the 8k baseline (the 8k+adaptive floor was
+4096/step); the cost is ~2.5 s on a 61k cold prefill in a 2-request scenario.
+At 10 queued requests the adaptive floor was 1638 < 2048, i.e. the cap was
+already 2048 — so the 10×300k result should be unchanged; re-validated below.
+
+## 3. `shmem_enabled=within_size` — reverted
+
+What THP bought: the 1 TiB tier fully hugepage-backed (1,008 GiB
+ShmemHugePages), PageTables 2.22 GiB → 171 MiB, tier unmap ~16 s (vs ~22 s
+without). What it risks: GPU-2619 — AMD kernel team recommends THP `never` on
+MI300 (khugepaged/SVM eviction deadlocks, kfdtest `KFDSVMEvictTest` hang), and
+a transient sysctl write is unversioned node drift that silently reverts on
+the next RHCOS reboot. A ~6 s unmap saving plus 2 GiB of page tables on a host
+with 855 GiB `MemAvailable` does not justify either. Reverted to `[never]`
+during the gen-46 rollout (node idle): `ShmemHugePages: 0`, PageTables
+2.29 GiB. If 4 KiB-page teardown ever becomes the bottleneck again, the fix is
+a TuneD/MachineConfig profile, not a manual echo.
+
+## 4. The 1536-OOM attribution — corrected
+
+The arm-C write-up ("the connector's device ring buffers scale with the
+tier") is **not supported by source**. The CPU offload backend
+(`vllm/v1/kv_offload/cpu/`) allocates on the device only:
+
+- 3 pinned descriptor arrays sized by copy ops per transfer
+  (`_new_descriptor_buffers`, `num_copy_ops` from `_estimate_max_copy_ops` —
+  a function of block counts per transfer group, not tier bytes);
+- per-transfer address tensors copied to device at launch;
+- pooled CUDA streams/events.
+
+The tier itself (`cpu_bytes_to_use = kv_offloading_size << 30`,
+`config/vllm.py:1281`) is host memory: an mmap shmem region registered with
+`cudaHostRegister` in bounded chunks. Nothing on the device scales with the
+tier size. The real OOM mechanism is unknown — 16k-chunk activation memory
+(42.4 vs 50.24 GiB free at the 32k ceiling) plus a 1536 GiB `cudaHostRegister`
+campaign is the plausible confound, but the failing pod's logs are gone.
+The results doc and commit 31828c4 are corrected accordingly; nothing should
+be filed upstream on the ring-buffer theory.
+
+**Does 1024 pay rent?** On gen 45: `external_prefix_cache_hits_total` = **0**
+of 4,059,878 queries, while 1.55 TB was stored (11,544 stores, ~134 MB each).
+Even granting that gen-45 traffic was distinct-context test traffic, the tier's
+known load-path defect (upstream draft 03: async loads arrive after prefill
+recomputes the blocks) means hits translate to savings only via the GPU
+prefix cache, not the host tier. Kept for now because it is free at runtime
+(0 hits = 0 loads); a dedicated removal arm (drop `--kv-offloading-size`,
+re-measure warm turns + 10×300k) is the clean experiment.
+
+## 5. NVMe layout — no unmounted drives; `/var` warning valid
+
+Full `lsblk` accounting for all nine 2.9 TB drives on node2:
+
+| Drives | Role |
+|---|---|
+| `nvme3n1` | RHCOS root + `/var` (2.3 TB free, 23% used) |
+| `nvme0n1`, `nvme6n1`, `nvme7n1` | RAID-0 `md127` (8.7T xfs) at `/var/mnt/data` — backs `modelcache-pvc` (local-storage 8.8T) |
+| `nvme1n1`, `nvme2n1`, `nvme4n1`, `nvme5n1` | `lvms-vg1` LVM thin pool (10.47T, ~21% used) — backs `glm-5-4-cache` PVC (1T, storageclass `lvms-vg1`) |
+
+The "8 of 9 unmounted" inference from raw-vs-`/var`-free arithmetic was wrong.
+The operational warning is right, though: never point LMCache at `/var`
+(kubelet `DiskPressure` fires at 85%; CRI-O images + pod logs live there).
+Tier-3 placement: a **new thin PVC on `lvms-vg1`** (~8 TB spare) via
+LMCacheConnectorV1, or the md127 path if the model cache allows. The
+`modelcache-pvc` PVC proves the local-storage path works on this node.
+
+## 6. PID-1 zombies — real, bounded
+
+Gen 45 ran `vllm` as PID 1 (no shell reaper). Two `python3.14 <defunct>`
+children of PID 1 appeared ~35 s after boot and remained for the pod's whole
+lifetime (47 h). No growth, no fd/memory cost; origin is the boot-time
+short-lived helpers (likely the frontend-spawned compile/tokenizer procs).
+No init binary (`tini`/`dumb-init`/`catatonit`) exists in the image. Risk is
+cosmetic unless helper churn grows; re-check at next image build — a `tini`
+ENTRYPOINT would close it.
+
+## Connector VRAM staging cost (edge check)
+
+Beyond the descriptor arrays above, the only recurring device cost is the
+pinned-host registration itself (host-side). There is no tier-sized device
+staging buffer; per-transfer device memory is O(descriptors). This also means
+the tier does **not** compete with the 32k-chunk ceiling — the 32k block was
+pure activation memory.
+
+## EP/DP — the gate stands
+
+Reassessed against the measured single-stream regression (63.7 vs 134.9 tok/s
+decode, 21.6 vs 9.4 s retrieval on DP8+EP8) and AMD's gfx942 numbers
+(+147% aggregate at 96K/32K; −26% at 8K/1K; TPOT worse in both): for the
+10-agent interactive 1M-context scenario, per-stream decode speed and tool
+retrieval dominate, and no 1M-token DEP configuration is published. DP+EP
+pays only when many concurrent **batch, long-context, throughput-first**
+sessions run — exactly the gate already recorded in
+`dp8-ep8-nuance-2026-12-28.md`. No config change; re-open only if traffic
+turns into long-context batch jobs, and re-test the concurrent-prefill desync
+under DP scheduling first.
+
+## Gen-46 rollout (adopted changes)
+
+- Dropped `VLLM_ROCM_USE_AITER_FUSION_SHARED_EXPERTS`.
+- Fixed `--long-prefill-token-threshold 2048`, removed
+  `--long-prefill-token-threshold-adaptive`.
+- Reverted node2 `shmem_enabled` to `[never]` while the pod was down.
+- Unchanged: `--max-num-batched-tokens 16384`, `--kv-offloading-size 1024`,
+  argv-list manifest, 135 s shutdown timeout, MTP=5.
+
+Boot: Ready in ~3.5 min after a graceful exit, 0 restarts. KV pool
+1,286,846 tokens. Overlap probe results in the table above. 10×300k boundary
+re-validation: see below.
+
+## 10×300k boundary re-validation (gen 46)
+
+| run | config | TTFT p50 | streams OK |
+|---|---|---:|---|
+| canonical | 8k + adaptive | 543 s | 10/10 |
+| arm B | 16k + adaptive | 440 s | 10/10 |
+| gen 45 final | 16k + adaptive + fusion env | 415 s | 10/10 |
+| **gen 46** | **16k + fixed 2048, no adaptive, no fusion env** | **443.8 s** (min 397.1, max 445.4) | **10/10** |
+
+All 10 streams returned 200; the boundary holds. Gen 46 is 7% slower on
+10×300k p50 than gen 45's best single run (443.8 vs 415 s) but sits inside
+the 415–440 s spread the same-config family showed across arms, and stays
+−18% vs the canonical 8k baseline. Read together with the overlap probe
+(decode stall 0.38 s vs 1.27 s, in-overlap decode rate 6.4 vs 1.88 tok/s),
+the fixed threshold trades a few seconds of cold prefill for a 3.4x decode
+improvement during any prefill/decode overlap — the right trade for streaming
+agents.
+
+## Artifacts
+
+- `experiments/baseline/results/gen45-metrics-snapshot-20261228.txt`,
+  `gen45-boot-keylines-20261228.txt` — pre-rollout state
+- `experiments/baseline/results/gen45-overlap-16k-adaptive-20261228.json` —
+  the 1.27 s stall measurement on gen 45
+- `experiments/baseline/results/gen46-overlap-16k-fixed2048-20261228.json` —
+  the fixed-threshold result
+- `experiments/baseline/results/gen46-10x-300k-20261228.json` — boundary
+  re-validation

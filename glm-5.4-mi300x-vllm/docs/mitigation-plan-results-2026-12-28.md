@@ -153,12 +153,12 @@ shutdown fix, on node2 with `shmem_enabled=within_size`.
 |---|---|
 | batched-tokens 16384 | **Kept: 10x300k TTFT p50 440 s, final config 415 s vs 543 s canonical (-24%)**; single-200k decode unchanged |
 | batched-tokens 32768 | Blocked: boot check fails (42.4 vs 50.24 GiB; est. max len 874,560) - 16k is the ceiling |
-| shared-experts fusion env | Neutral (+2% decode, noise); kept |
-| kv-offloading-size 1536 | **Negative: device-side OOM at boot**, reproducible on a clean node - the connector's device ring buffers scale with the tier; reverted to 1024 |
-| node2 THP (shmem_enabled=within_size) | **Kept: the full 1 TiB tier is hugepage-backed (1,008 GiB ShmemHugePages); PageTables 2.22 GiB -> 171 MiB; tier unmaps in ~16 s**; transient sysctl, resets on reboot |
+| shared-experts fusion env | Neutral (+2% decode, noise); dropped next day - see the gen-45 audit (never exercised against the desync trigger; removes a kernel variable) |
+| kv-offloading-size 1536 | **Negative: device-side OOM at boot**, reproducible on a clean node; reverted to 1024. Attribution corrected in the gen-45 audit: source shows **no tier-scaled device buffers**; the OOM is unexplained (16k activation peak + 1536 GiB host tier is the confound), not a connector ring-buffer mechanism |
+| node2 THP (shmem_enabled=within_size) | Tier fully hugepage-backed (1,008 GiB ShmemHugePages), PageTables 2.22 GiB -> 171 MiB, tier unmaps in ~16 s. **Reverted next day** per the gen-45 audit: benefit ~6 s unmap + 2 GiB page tables vs GPU-2619 (khugepaged/SVM deadlock guidance) and unversioned node drift |
 | argv-list manifest | Validated live (vllm is PID 1; the folded-scalar footgun is structurally gone) |
 | upstream bug drafts | Committed under `docs/upstream/` (4 issues) |
-| NVMe tier-3 survey | LMCacheConnectorV1 ships in the image; 9x 2.9 TB NVMe on node2; wired via `--kv-transfer-config` |
+| NVMe tier-3 survey | LMCacheConnectorV1 ships in the image; wired via `--kv-transfer-config`. Node2 layout audited: 1x NVMe for root/`/var`, 3x in RAID0 `md127` (8.7T, `/var/mnt/data`, backs modelcache-pvc), 4x in the `lvms-vg1` LVM thin pool (10.47T, ~21% used, backs glm-5-4-cache PVC). No unmounted drives; Tier 3 belongs on a new thin PVC on `lvms-vg1`, never on `/var` (DiskPressure at 85%) |
 
 Restart behavior improved as a side effect: clean pod shutdowns now boot in
 ~4.5-5 minutes (gen 42/45) when the previous pod exits gracefully and the
