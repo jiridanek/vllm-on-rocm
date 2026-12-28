@@ -43,7 +43,11 @@ spec:
               --mm-processor-kwargs
               '{"videos_kwargs": {"max_image_tokens": 8192}}'
               --tensor-parallel-size 8
-              --max-model-len 1048576
+              # Arm 3b: the extensible-cache boot check needs 91.89 GiB for
+              # one 1048576-token request vs 89.37 available. 1,000,000 fits
+              # (est. max at threshold 512 is ~1.01M) and still serves 1M-class
+              # agent contexts.
+              --max-model-len 1000000
               --max-num-seqs 8
               --max-num-batched-tokens 8192
               # Arm 3b (2026-12-28): four TP-desync wedges all hit ~100% KV
@@ -57,7 +61,7 @@ spec:
               --kv-offloading-size 1024
               --kv-cache-metrics
               --disable-extensible-kv-cache
-              --compilation-config '{"custom_ops":["all"],"cudagraph_mode":"FULL_DECODE_ONLY","cudagraph_capture_sizes":[1,2,3,4,5,6,12,18,24,30,36,42,48]}'
+              --compilation-config '{"custom_ops":["all"],"cudagraph_mode":"FULL_DECODE_ONLY","cudagraph_capture_sizes":[1,2,3,4,5,6,12]}'
               --linear-backend aiter
               --moe-backend aiter
               --speculative-config '{"method":"mtp","num_speculative_tokens":5,"use_local_argmax_reduction":false}'
