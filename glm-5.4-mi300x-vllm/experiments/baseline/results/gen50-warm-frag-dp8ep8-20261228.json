@@ -1,0 +1,103 @@
+{
+ "args": {
+  "base_url": "https://glm-5-4-jdanek.apps.sndgpuasw.cat.mvbp-cloud.com",
+  "key_file": "/tmp/glm54-api-key.txt",
+  "model": "zai-org/GLM-5.4-FP8",
+  "reps": 10,
+  "lines": 1500,
+  "timeout": 600.0,
+  "output_json": "experiments/baseline/results/gen50-warm-frag-dp8ep8-20261228.json"
+ },
+ "records": [
+  {
+   "rep": 0,
+   "wall_s": 42.0,
+   "prompt_tokens": 32314,
+   "cached_tokens": null,
+   "served_engine": null,
+   "hit_engine": null,
+   "hit_tokens": 0
+  },
+  {
+   "rep": 1,
+   "wall_s": 18.96,
+   "prompt_tokens": 32314,
+   "cached_tokens": null,
+   "served_engine": null,
+   "hit_engine": null,
+   "hit_tokens": 0
+  },
+  {
+   "rep": 2,
+   "wall_s": 1.59,
+   "prompt_tokens": 32314,
+   "cached_tokens": null,
+   "served_engine": null,
+   "hit_engine": null,
+   "hit_tokens": 0
+  },
+  {
+   "rep": 3,
+   "wall_s": 1.52,
+   "prompt_tokens": 32314,
+   "cached_tokens": null,
+   "served_engine": null,
+   "hit_engine": null,
+   "hit_tokens": 0
+  },
+  {
+   "rep": 4,
+   "wall_s": 5.79,
+   "prompt_tokens": 32314,
+   "cached_tokens": null,
+   "served_engine": null,
+   "hit_engine": null,
+   "hit_tokens": 0
+  },
+  {
+   "rep": 5,
+   "wall_s": 1.29,
+   "prompt_tokens": 32314,
+   "cached_tokens": null,
+   "served_engine": null,
+   "hit_engine": null,
+   "hit_tokens": 0
+  },
+  {
+   "rep": 6,
+   "wall_s": 1.28,
+   "prompt_tokens": 32314,
+   "cached_tokens": null,
+   "served_engine": null,
+   "hit_engine": null,
+   "hit_tokens": 0
+  },
+  {
+   "rep": 7,
+   "wall_s": 1.34,
+   "prompt_tokens": 32314,
+   "cached_tokens": null,
+   "served_engine": null,
+   "hit_engine": null,
+   "hit_tokens": 0
+  },
+  {
+   "rep": 8,
+   "wall_s": 1.43,
+   "prompt_tokens": 32314,
+   "cached_tokens": null,
+   "served_engine": null,
+   "hit_engine": null,
+   "hit_tokens": 0
+  },
+  {
+   "rep": 9,
+   "wall_s": 1.4,
+   "prompt_tokens": 32314,
+   "cached_tokens": null,
+   "served_engine": null,
+   "hit_engine": null,
+   "hit_tokens": 0
+  }
+ ]
+}
