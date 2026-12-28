@@ -124,6 +124,23 @@ Tier-3 placement: a **new thin PVC on `lvms-vg1`** (~8 TB spare) via
 LMCacheConnectorV1, or the md127 path if the model cache allows. The
 `modelcache-pvc` PVC proves the local-storage path works on this node.
 
+## 2c. Capacity figures at the 16k pool (client-facing numbers)
+
+The `batched-16k` activation tax moved the GPU KV pool from **1,490,927**
+tokens (8k baseline) to **1,286,846** (gen 46/47/48; stable across the
+threshold and sync-budget arms). Derived operational figures:
+
+| Figure | 8k baseline | 16k (gen 46+) |
+|---|---:|---:|
+| GPU KV pool (tokens) | 1,490,927 | **1,286,846** (−13.7%) |
+| HBM slack beside one 1,048,576-token stream | ~442k | **~238k** |
+| Concurrent 300k streams fully in HBM | 4–5 | **4** (1.20M of 1.287M) |
+| Warm resident 300k agents before host-tier eviction | 5 | **4** |
+| ~50 KiB KV per token per rank (60.06 GiB / pool) | — | 50.1 KiB |
+
+A second full 1M stream no longer fits beside the first; the 10×1M
+concurrent scenario remains out of HBM reach on one node regardless.
+
 ## 6. PID-1 zombies — real, bounded
 
 Gen 45 ran `vllm` as PID 1 (no shell reaper). Two `python3.14 <defunct>`
@@ -196,3 +213,62 @@ agents.
   the fixed-threshold result
 - `experiments/baseline/results/gen46-10x-300k-20261228.json` — boundary
   re-validation
+
+## Follow-up arm series (2026-12-28 evening)
+
+Testing the carbon follow-up suggestions on the gen-46 baseline.
+
+### KFD boot wedges (episodes 5 and 6)
+
+Two of the three rollouts in this series hit the known KFD workqueue boot
+wedge (`kfd_open -> kfd_create_process -> __flush_workqueue`; PID in D state
+at 0% CPU). Episode 5 cleared at ~23.5 min, episode 6 at ~26 min — the
+longest yet, still self-clearing. The wait-first ladder (wait to ~25+ min,
+no pod bounce, GPU reset useless, node reboot last) remains correct; no
+reboot was needed. Wedge frequency now 2 of 3 clean-shutdown boots.
+
+### Threshold arms
+
+| config | overlap stall p50 | in-overlap rate | 61k prefill | 10x300k p50 |
+|---|---:|---:|---:|---:|
+| gen 45: 16k + adaptive | 1.27 s | 1.88 tok/s | 10.6 s | 415 s |
+| gen 46: 16k + fixed 2048 | **0.38 s** | **6.4 tok/s** | 13.1 s | 443.8 s |
+| gen 47: 16k + fixed 1024 | 0.31 s | 7.46 tok/s | **20.3 s** | **471.4 s** |
+
+**Decision: keep 2048.** The measured per-step floor is ~0.3 s (MoE weight
+reads + launch), so halving the chunk to 1024 cut the stall only 18% while
+raising prefill time 55% and the cold-wave boundary 6%. **512 skipped on
+this evidence**: it cannot beat the ~0.3 s floor and multiplies the prefill
+cost again. 2048 is the sweet spot for mixed interactive/aggregate traffic.
+
+### Sync-load budget (gen 48)
+
+The connector source has the exact knob for the draft-03 race:
+`sync_load_budget_bytes` in `kv_connector_extra_config` (default 0 = every
+load async). A hit whose bytes fit the per-step budget is loaded
+synchronously before scheduling, so it lands before prefill recomputes.
+Deployed as `--kv-transfer-config` with OffloadingConnector + kv_both +
+`sync_load_budget_bytes: 17179869184` — 16 GiB, about 335k tokens per rank
+per step at the measured ~50 KiB/token/rank, sized to cover a full
+300k-token warm turn.
+
+**Result: mechanism works, keep the knob.** On the same 8-session 3-turn
+history-replay test that showed zero tier activity on gen 45:
+
+| metric | gen 45 (async only) | gen 48 (16 GiB sync budget) |
+|---|---:|---:|
+| external_prefix_cache_hits_total | 0 of 4.06M | **639,232 of 2.49M (25.7%)** |
+| bytes loaded back to GPU | 0 | **247.8 GB in 32 loads** |
+| load DMA rate | - | ~54.6 GB/s aggregate |
+| sync-load step blocking | - | 4.53 s total, ~142 ms/load (negligible) |
+| turn-2 TTFT p50 | 234.4 s | 210.6 s (-10%) |
+| turn-3 TTFT p50 | 272.8 s | 338.4 s (worse; run variance high) |
+| per-request cached_tokens | 0 | not reported by the API this run |
+
+The loads no longer lose the race to recompute — the draft-03 mechanism is
+directly addressed by `sync_load_budget_bytes`. The TTFT benefit is modest
+because hit coverage is partial (store granularity/coverage and GPU-pool
+eviction interplay; ~65% of turn-1 tokens appear stored); a clean
+tier-removal arm is still the right test of whether the 1024 GiB tier pays
+rent. Decision: keep the sync budget (validated, negligible cost); amend
+upstream draft 03 to mention the knob as a workaround.

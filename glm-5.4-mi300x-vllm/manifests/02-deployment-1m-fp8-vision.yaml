@@ -57,7 +57,7 @@ spec:
             - --max-num-batched-tokens
             - "16384"
             - --long-prefill-token-threshold
-            - "1024"
+            - "2048"
             - --max-num-queued-reqs
             - "16"
             - --gpu-memory-utilization
@@ -66,6 +66,8 @@ spec:
             - fp8_e4m3
             - --kv-offloading-size
             - "1024"
+            - --kv-transfer-config
+            - '{"kv_connector": "OffloadingConnector", "kv_role": "kv_both", "kv_connector_extra_config": {"sync_load_budget_bytes": 17179869184}}'
             - --kv-cache-metrics
             - --disable-extensible-kv-cache
             - --compilation-config
