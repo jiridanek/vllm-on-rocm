@@ -28,9 +28,12 @@ spec:
         - name: vllm
           image: image-registry.openshift-image-registry.svc:5000/jdanek/vllm-glm54-gfx942-src@sha256:95b8fe830852d10c18ab4fde762106f231a8ce04fc70857ff3d4f0c0d42c844f
           command: ["sh", "-c"]
-          # P1 arm A is an interim cadence/ITL improvement; arm B is the
-          # validated fast-503 admission guard. See
-          # experiments/p1/RESULTS-2026-12-27.md before changing.
+          # Arm 3b (2026-12-28): four TP-desync wedges all hit ~100% KV during
+          # 8192-token long-prefill chunks; 512-token chunks shorten each
+          # attention step ~16x and give preemption 16x more intervention
+          # points. Comments must stay OUTSIDE the folded args scalar: inside
+          # it they comment out every flag after them, which is what broke the
+          # gen-34..36 boots.
           args:
             - >-
               exec vllm serve /modelcache/GLM-5.4-FP8
@@ -43,17 +46,9 @@ spec:
               --mm-processor-kwargs
               '{"videos_kwargs": {"max_image_tokens": 8192}}'
               --tensor-parallel-size 8
-              # Arm 3b: the extensible-cache boot check needs 91.89 GiB for
-              # one 1048576-token request vs 89.37 available. 1,000,000 fits
-              # (est. max at threshold 512 is ~1.01M) and still serves 1M-class
-              # agent contexts.
-              --max-model-len 1000000
+              --max-model-len 1048576
               --max-num-seqs 8
               --max-num-batched-tokens 8192
-              # Arm 3b (2026-12-28): four TP-desync wedges all hit ~100% KV
-              # during 8192-token long-prefill chunks. 512-token chunks shorten
-              # each attention step ~16x and give preemption 16x more
-              # intervention points before the pool saturates.
               --long-prefill-token-threshold 512
               --max-num-queued-reqs 16
               --gpu-memory-utilization 0.90
