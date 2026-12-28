@@ -21,7 +21,9 @@ spec:
       priorityClassName: gpu-high-priority
       nodeSelector:
         kubernetes.io/hostname: sndgpuasw-mi300x-2
-      terminationGracePeriodSeconds: 120
+      # W5: wide enough for an 8-rank serialized userspace VRAM release
+      # (~11 s/rank) during shutdown; fast exits are unaffected.
+      terminationGracePeriodSeconds: 180
       containers:
         - name: vllm
           image: image-registry.openshift-image-registry.svc:5000/jdanek/vllm-glm54-gfx942-src@sha256:95b8fe830852d10c18ab4fde762106f231a8ce04fc70857ff3d4f0c0d42c844f
@@ -114,12 +116,14 @@ spec:
               value: "3600"
             # W5 shutdown fix (prepared 2026-12-28; validate on the boot after
             # next): vllm/v1/executor/multiproc_executor.py gives TP workers
-            # only 5 s before SIGTERM/SIGKILL. On the 2026-12-28 restart that
-            # killed 7 of 8 workers mid-cleanup; their VRAM drained kernel-side
-            # for ~1 h and wedged the next boot's kfd open. 90 s stays inside
-            # the 120 s terminationGracePeriodSeconds.
+            # only 5 s before SIGTERM/SIGKILL; the engine-process manager gets
+            # 15 s on ROCm (get_engine_process_shutdown_timeout). On the
+            # 2026-12-28 restart that killed 7 of 8 workers mid-cleanup; their
+            # VRAM drained kernel-side for ~1 h and wedged the next boot's kfd
+            # open. This env raises BOTH timers and must stay below
+            # terminationGracePeriodSeconds minus the ~10 s engine pre-work.
             - name: VLLM_WORKER_SHUTDOWN_TIMEOUT_SECONDS
-              value: "90"
+              value: "135"
             # vLLM reads VLLM_API_KEY directly; keep it out of argv/ps.
             - name: VLLM_API_KEY
               valueFrom:
