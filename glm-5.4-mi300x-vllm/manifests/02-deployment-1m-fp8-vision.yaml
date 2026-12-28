@@ -53,6 +53,7 @@ spec:
               --kv-cache-dtype fp8_e4m3
               --kv-offloading-size 1024
               --kv-cache-metrics
+              --disable-extensible-kv-cache
               --compilation-config '{"custom_ops":["all"],"cudagraph_mode":"FULL_DECODE_ONLY","cudagraph_capture_sizes":[1,2,3,4,5,6,12,18,24,30,36,42,48]}'
               --linear-backend aiter
               --moe-backend aiter
@@ -90,8 +91,11 @@ spec:
               value: "1"
             - name: VLLM_ROCM_USE_AITER_MOE
               value: "1"
+            # Arm 2 (2026-12-28): all three TP-desync wedges stranded ranks in
+            # the Triton sparse-MLA path (SparseAttnIndexer.forward_hip,
+            # SparseMLACommonMetadataBuilder.build, fused_q). Dense MLA fallback.
             - name: VLLM_ROCM_USE_AITER_TRITON_SPARSE_MLA
-              value: "1"
+              value: "0"
             - name: VLLM_ROCM_USE_SKINNY_GEMM
               value: "1"
             - name: AITER_ROCM_ARCH
