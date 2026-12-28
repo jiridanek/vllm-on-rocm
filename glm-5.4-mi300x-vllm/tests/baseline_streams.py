@@ -95,10 +95,9 @@ def build_body(tag, lines):
         for i in range(lines))
 
 
-def build_prompt(body, qtag):
+def build_prompt(body, qtag, question):
     return ('Below is an audit log. Read it and answer the question at the end.\n\n'
-            + body + '\n\nQuestion (' + qtag
-            + '): Reply with exactly one line naming the highest shard number you saw, then stop.')
+            + body + '\n\nQuestion (' + qtag + '): ' + question)
 
 
 def run_stream(ctx, args, prompt, rec):
@@ -178,6 +177,9 @@ def main():
                     help='override line count (prompt_tokens/27.5 by default)')
     ap.add_argument('--max-tokens', type=int, default=256)
     ap.add_argument('--reasoning-effort', default='low')
+    ap.add_argument('--question',
+                    default='Reply with exactly one line naming the highest shard number you saw, then stop.',
+                    help='question appended after the filler; use a long-answer one to measure decode rate')
     ap.add_argument('--tag', required=True,
                     help='cache-busting tag; reuse a previous tag for warm runs')
     ap.add_argument('--mode', choices=['distinct', 'shared'], default='distinct')
@@ -197,10 +199,12 @@ def main():
 
     if args.mode == 'shared':
         shared_body = build_body(args.tag + '-shared', lines)
-        prompts = [build_prompt(shared_body, 'q%d' % i) for i in range(args.streams)]
+        prompts = [build_prompt(shared_body, 'q%d' % i, args.question)
+                   for i in range(args.streams)]
     else:
         prompts = [build_prompt(build_body('%s-s%d' % (args.tag, i), lines),
-                                'q%d' % i) for i in range(args.streams)]
+                                'q%d' % i, args.question)
+                   for i in range(args.streams)]
 
     metrics_rows = []
     metrics_stop = threading.Event()
