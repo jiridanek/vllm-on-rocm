@@ -44,7 +44,10 @@ spec:
               '{"videos_kwargs": {"max_image_tokens": 8192}}'
               --tensor-parallel-size 8
               --max-model-len 1048576
-              --max-num-seqs 8
+              # Arm 3 (2026-12-28): four TP-desync wedges all hit ~100% KV
+              # with 4-6 concurrent long prefills. Cap running sequences so
+              # concurrent-prefill KV stays under the pool; 2x500k fits.
+              --max-num-seqs 2
               --max-num-batched-tokens 8192
               --long-prefill-token-threshold 2048
               --long-prefill-token-threshold-adaptive
@@ -91,11 +94,8 @@ spec:
               value: "1"
             - name: VLLM_ROCM_USE_AITER_MOE
               value: "1"
-            # Arm 2 (2026-12-28): all three TP-desync wedges stranded ranks in
-            # the Triton sparse-MLA path (SparseAttnIndexer.forward_hip,
-            # SparseMLACommonMetadataBuilder.build, fused_q). Dense MLA fallback.
             - name: VLLM_ROCM_USE_AITER_TRITON_SPARSE_MLA
-              value: "0"
+              value: "1"
             - name: VLLM_ROCM_USE_SKINNY_GEMM
               value: "1"
             - name: AITER_ROCM_ARCH
