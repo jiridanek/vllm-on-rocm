@@ -55,7 +55,7 @@ spec:
             - --max-num-seqs
             - "8"
             - --max-num-batched-tokens
-            - "8192"
+            - "16384"
             - --long-prefill-token-threshold
             - "2048"
             - --long-prefill-token-threshold-adaptive
