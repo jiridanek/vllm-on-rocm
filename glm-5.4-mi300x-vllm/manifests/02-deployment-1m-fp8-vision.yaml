@@ -117,6 +117,8 @@ spec:
               value: "1"
             - name: VLLM_ROCM_USE_SKINNY_GEMM
               value: "1"
+            - name: VLLM_ROCM_USE_AITER_FUSION_SHARED_EXPERTS
+              value: "1"
             - name: AITER_ROCM_ARCH
               value: gfx942
             - name: TORCH_COMPILE_DISABLE
