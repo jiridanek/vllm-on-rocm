@@ -272,3 +272,23 @@ eviction interplay; ~65% of turn-1 tokens appear stored); a clean
 tier-removal arm is still the right test of whether the 1024 GiB tier pays
 rent. Decision: keep the sync budget (validated, negligible cost); amend
 upstream draft 03 to mention the knob as a workaround.
+
+### TP8+EP8 (DP=1) arm (gen 49)
+
+`--enable-expert-parallel` added to the TP8 config: workers become
+`Worker_TP0_EP0`, expert placement linear, 32 local / 256 global experts.
+KV pool unchanged (1,286,350 tokens), 1M context intact, boot survived a 26-min
+KFD wedge (episode 7).
+
+| metric | TP8 (gen 46) | TP8+EP8 (gen 49) |
+|---|---:|---:|
+| overlap stall p50 | 0.381 s | 0.376 s (same) |
+| in-overlap decode rate | 6.4 tok/s | 7.09 tok/s |
+| single-stream decode (probe baseline) | 109.2 tok/s | **101.7 tok/s (-8%)** |
+| 61k prefill | 13.1 s | 12.6 s |
+| 10x300k TTFT p50 | 443.8 s | 442.4 s (same) |
+
+**Verdict: drop.** The aggregate workload is unchanged and single-stream decode
+pays ~8%. As carbon noted, with DP=1 the MLA KV is still replicated on every
+GPU and the MoE path switches from tensor-sliced to expert-sliced sharding —
+no capacity or interference win to offset the decode cost.
