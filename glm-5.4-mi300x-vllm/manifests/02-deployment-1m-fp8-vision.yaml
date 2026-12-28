@@ -44,13 +44,13 @@ spec:
               '{"videos_kwargs": {"max_image_tokens": 8192}}'
               --tensor-parallel-size 8
               --max-model-len 1048576
-              # Arm 3 (2026-12-28): four TP-desync wedges all hit ~100% KV
-              # with 4-6 concurrent long prefills. Cap running sequences so
-              # concurrent-prefill KV stays under the pool; 2x500k fits.
-              --max-num-seqs 2
+              --max-num-seqs 8
               --max-num-batched-tokens 8192
-              --long-prefill-token-threshold 2048
-              --long-prefill-token-threshold-adaptive
+              # Arm 3b (2026-12-28): four TP-desync wedges all hit ~100% KV
+              # during 8192-token long-prefill chunks. 512-token chunks shorten
+              # each attention step ~16x and give preemption 16x more
+              # intervention points before the pool saturates.
+              --long-prefill-token-threshold 512
               --max-num-queued-reqs 16
               --gpu-memory-utilization 0.90
               --kv-cache-dtype fp8_e4m3
