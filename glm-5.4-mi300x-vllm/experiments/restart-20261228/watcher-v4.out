@@ -1,0 +1,8 @@
+WATCH_START 2026-12-28T05:20:53Z orig=[glm-5-4-5d49c587bc-ldqr6]
+2026-12-28T05:20:54Z gen/obs/rep/ready=33/33// | glm-5-4-5d49c587bc-ldqr6 phase=Running del=False cs=running  ready=True restarts=0 started=2026-12-28T04:27:26Z;
+2026-12-28T05:21:00Z gen/obs/rep/ready=33/33// | glm-5-4-5d49c587bc-ldqr6 phase=Running del=True cs=running  ready=True restarts=0 started=2026-12-28T04:27:26Z;
+2026-12-28T05:21:20Z gen/obs/rep/ready=33/33// | glm-5-4-5d49c587bc-ldqr6 phase=Succeeded del=True cs=terminated  ready=False restarts=0 started=;
+2026-12-28T05:21:52Z gen/obs/rep/ready=33/33/1/ | glm-5-4-67f766db69-hcwm5 phase=Pending del=False cs=waiting ContainerCreating ready=False restarts=0 started=;
+2026-12-28T05:21:58Z gen/obs/rep/ready=33/33/1/ | glm-5-4-67f766db69-hcwm5 phase=Running del=False cs=running  ready=False restarts=0 started=2026-12-28T05:21:54Z;
+2026-12-28T05:51:20Z gen/obs/rep/ready=33/33/1/1 | glm-5-4-67f766db69-hcwm5 phase=Running del=False cs=running  ready=True restarts=0 started=2026-12-28T05:21:54Z;NEW_READY glm-5-4-67f766db69-hcwm5 phase=Running del=False cs=running  ready=True restarts=0 started=2026-12-28T05:21:54Z;
+2026-12-28T05:51:20Z WATCH_READY
