@@ -143,6 +143,27 @@ not a general replacement.
 - `docs/restart-instrumented-2026-12-28.md` - the KFD wedge decode
 - `tests/baseline_streams.py`, `tests/realistic_traffic.py` - the probes
 
+## Arm-series addendum (2026-12-28 evening)
+
+The follow-up arms ran the same day. Final config: argv-list manifest +
+batched-tokens 16384 + shared-experts fusion env + 1024 GiB tier + the 135 s
+shutdown fix, on node2 with `shmem_enabled=within_size`.
+
+| arm | result |
+|---|---|
+| batched-tokens 16384 | **Kept: 10x300k TTFT p50 440 s, final config 415 s vs 543 s canonical (-24%)**; single-200k decode unchanged |
+| batched-tokens 32768 | Blocked: boot check fails (42.4 vs 50.24 GiB; est. max len 874,560) - 16k is the ceiling |
+| shared-experts fusion env | Neutral (+2% decode, noise); kept |
+| kv-offloading-size 1536 | **Negative: device-side OOM at boot**, reproducible on a clean node - the connector's device ring buffers scale with the tier; reverted to 1024 |
+| node2 THP (shmem_enabled=within_size) | **Kept: the full 1 TiB tier is hugepage-backed (1,008 GiB ShmemHugePages); PageTables 2.22 GiB -> 171 MiB; tier unmaps in ~16 s**; transient sysctl, resets on reboot |
+| argv-list manifest | Validated live (vllm is PID 1; the folded-scalar footgun is structurally gone) |
+| upstream bug drafts | Committed under `docs/upstream/` (4 issues) |
+| NVMe tier-3 survey | LMCacheConnectorV1 ships in the image; 9x 2.9 TB NVMe on node2; wired via `--kv-transfer-config` |
+
+Restart behavior improved as a side effect: clean pod shutdowns now boot in
+~4.5-5 minutes (gen 42/45) when the previous pod exits gracefully and the
+VRAM releases in userspace.
+
 ## Related
 
 - [canonical-manifest-2026-12-27.md](canonical-manifest-2026-12-27.md)
