@@ -1,0 +1,10 @@
+2026-12-28T02:20:11Z gen/obs/rep/ready=29/29/1/1 | glm-5-4-65bf6c89fb-zjx86 phase=Running del=False cs=running  ready=True restarts=0 started=2026-12-27T02:29:03Z;
+2026-12-28T02:20:11Z WATCH_READY
+WATCH_START 2026-12-28T02:21:51Z orig=[glm-5-4-65bf6c89fb-zjx86]
+2026-12-28T02:21:53Z gen/obs/rep/ready=29/29/1/1 | glm-5-4-65bf6c89fb-zjx86 phase=Running del=False cs=running  ready=True restarts=0 started=2026-12-27T02:29:03Z;
+2026-12-28T02:22:25Z gen/obs/rep/ready=30/30// | glm-5-4-65bf6c89fb-zjx86 phase=Running del=True cs=running  ready=True restarts=0 started=2026-12-27T02:29:03Z;
+2026-12-28T02:22:45Z gen/obs/rep/ready=30/30/1/ | glm-5-4-65bf6c89fb-zjx86 phase=Succeeded del=True cs=terminated  ready=False restarts=0 started=;glm-5-4-66649f9c95-x4jkl phase=Pending del=False cs=waiting ContainerCreating ready=False restarts=0 started=;
+2026-12-28T02:23:17Z gen/obs/rep/ready=30/30/1/ | glm-5-4-66649f9c95-x4jkl phase=Pending del=False cs=waiting ContainerCreating ready=False restarts=0 started=;
+2026-12-28T02:23:23Z gen/obs/rep/ready=30/30/1/ | glm-5-4-66649f9c95-x4jkl phase=Running del=False cs=running  ready=False restarts=0 started=2026-12-28T02:23:21Z;
+2026-12-28T02:55:03Z gen/obs/rep/ready=30/30/1/1 | glm-5-4-66649f9c95-x4jkl phase=Running del=False cs=running  ready=True restarts=0 started=2026-12-28T02:23:21Z;NEW_READY glm-5-4-66649f9c95-x4jkl phase=Running del=False cs=running  ready=True restarts=0 started=2026-12-28T02:23:21Z;
+2026-12-28T02:55:03Z WATCH_READY
