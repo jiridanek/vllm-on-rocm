@@ -292,3 +292,72 @@ KFD wedge (episode 7).
 pays ~8%. As carbon noted, with DP=1 the MLA KV is still replicated on every
 GPU and the MoE path switches from tensor-sliced to expert-sliced sharding —
 no capacity or interference win to offset the decode cost.
+
+### DP8+EP8 arm (gen 50)
+
+TP=1, one engine per MI300X, 32/256 experts per rank, `--max-model-len
+327680`, fresh AITER JIT dirs. Two boot findings first:
+
+- **KV offloading had to be dropped**: with DP=8 the mmap shared region is
+  not used; each engine's connector fell back to private **pinned host
+  memory**, and 8 engines pinning the tier OOM'd the host at boot (pinned
+  alloc is the OOM site, not the device). AMD's DP8+EP8 recipe runs no
+  offloading either.
+- Per-rank KV budget **37.45 GiB** (vs 60 GiB on TP8): the replicated
+  non-expert weights cost ~22.5 GiB/GPU.
+
+Boot: pool **754,739 tokens/rank x 8 = 6.04M tokens** (4.7x TP8), 2.30x
+concurrency for 327k contexts per rank.
+
+| metric | TP8 (gen 46) | DP8+EP8 (gen 50) |
+|---|---:|---:|
+| single-stream decode | 109 tok/s | **53 tok/s (-51%)** |
+| 61k prefill (single) | 13.1 s | 35.7 s (2.7x) |
+| 10x~316k cold wave TTFT p50 | 443.8 s | **287.6 s** (spread 287.6-290.1) |
+| normalized aggregate prefill | 7.6k tok/s | **11.0k tok/s (+45%)** |
+| per-stream decode during the wave | ~49 tok/s | ~49 tok/s |
+| warm same-prompt TTFT (32k) | <1 s | 1.3-1.5 s (after first hit) |
+| node KV pool | 1.29M tokens | 6.04M tokens (4.7x) |
+| max context | 1,048,576 | 327,680 (pool would allow ~750k) |
+
+**Prefix-cache fragmentation: not material.** Per-engine counters show all
+repeat-prompt hits land on ONE engine - the Rust frontend routes repeat
+prompts to the engine that already holds the prefix (prefix-aware routing).
+First request cold (42 s), second partial (19 s), every later identical
+request 1.3-1.5 s. AMD's session-affinity concern (65%->93% hit rates) is
+already handled by this build.
+
+Note: the `--prompt-tokens 300000` probe actually sends ~337k tokens
+(TOKENS_PER_LINE=38.4 calibration undershoots; ~44 actual); the DP8 wave ran
+at ~316k (lines=7000). Normalized rates above account for this.
+
+### DP2xTP4+EP8 arm: structurally unsupported
+
+`--data-parallel-size 2 --tensor-parallel-size 4 --enable-expert-parallel`
+fails config validation: vLLM auto-enables sequence-parallel MoE at TP4+EP,
+and GLM LoopLM rejects it ("region boundaries materialize the full residual
+stream"). No CLI flag exists to disable it (`--no-use-sequence-parallel-moe`
+is unrecognized). Hard negative; would need an image patch, not a config.
+
+### Topology decision matrix (all measured)
+
+| workload | best topology | margin |
+|---|---|---|
+| 1-2 interactive agents, 1M context | **TP8** | 2x decode vs DP8; 1M reach |
+| 10-agent cold wave (10x300k) | **DP8+EP8** | p50 287.6 vs 443.8 s (+45% prefill) |
+| 10 warm agents resident | **DP8+EP8** | 6.04M pool (all 10 x 300k in HBM) |
+| single-stream long prefill | **TP8** | 13.1 vs 35.7 s (61k) |
+
+**Standing deployment: TP8 (manifest 02)** - the interactive 1M-context
+contract. DP8+EP8 (manifest 03) is a validated, ready-to-apply alternative
+for long-context batch waves; switching is one `oc apply` (plus a ~30 min
+first boot on fresh JIT caches, and ~26 min KFD-wedge risk per boot episode).
+
+## Final adopted config (gen 51 = canonical)
+
+TP8 + `--max-num-batched-tokens 16384` + fixed `--long-prefill-token-threshold
+2048` (no adaptive) + `--kv-offloading-size 1024` +
+`sync_load_budget_bytes: 16 GiB` + argv-list manifest + 135 s shutdown env.
+Dropped vs gen 45: fusion env (neutral, never desync-tested), adaptive
+threshold (measured 1.27 s stall), EP8-on-TP8 (decode -8%, no aggregate gain),
+node2 shmem THP (GPU-2619 risk > 6 s unmap gain).
