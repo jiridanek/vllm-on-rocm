@@ -66,7 +66,7 @@ spec:
             - --kv-cache-dtype
             - fp8_e4m3
             - --kv-offloading-size
-            - "1536"
+            - "1024"
             - --kv-cache-metrics
             - --disable-extensible-kv-cache
             - --compilation-config
@@ -174,7 +174,7 @@ spec:
               # 1200Gi memory request fits node2's ~1969Gi allocatable under
               # the Recreate strategy.
               cpu: "24"
-              memory: "1650Gi"
+              memory: "1200Gi"
             limits:
               amd.com/gpu: "8"
           volumeMounts:
