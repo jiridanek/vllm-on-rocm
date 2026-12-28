@@ -1,0 +1,8 @@
+worker 539:     HIPLauncher.__call__ (triton/backends/amd/driver.py:369)     JITFunction.run (triton/runtime/jit.py:779) 
+worker 540:     NCCLLibrary.ncclAllReduce (vllm/distributed/device_communicators/pynccl_wrapper.py:521)     PyNcclCommunicator.all_reduce (vllm/distributed/device_communicators/pynccl.py:313) 
+worker 541:     _fused_q_slice (vllm/models/deepseek_v32/common/kernels.py:1206)     fused_q (vllm/models/deepseek_v32/common/kernels.py:1251) 
+worker 542:     sched_yield (vllm/distributed/utils.py:47)     SpinCondition.wait (vllm/distributed/device_communicators/shm_broadcast.py:222) 
+worker 547:     _fused_q_slice (vllm/models/deepseek_v32/common/kernels.py:1206)     fused_q (vllm/models/deepseek_v32/common/kernels.py:1255) 
+worker 548:     compile_ops.<locals>.decorator.<locals>.wrapper (aiter/jit/core.py:2622)     compile_ops.<locals>.decorator.<locals>.custom_wrapper (aiter/jit/core.py:2626) 
+worker 549:     NCCLLibrary.ncclAllReduce (vllm/distributed/device_communicators/pynccl_wrapper.py:521)     PyNcclCommunicator.all_reduce (vllm/distributed/device_communicators/pynccl.py:313) 
+worker 550:     OpOverloadPacket.__call__ (torch/_ops.py:1279)     rocm_aiter_sparse_attn_indexer (vllm/v1/attention/ops/rocm_aiter_mla_sparse.py:1688) 
