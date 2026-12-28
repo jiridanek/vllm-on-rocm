@@ -99,6 +99,7 @@ script.
 | `tests/test_long_context_256k.py` | ~256K-token needle retrieval |
 | `fake-model/` | Deterministic reduced-size checkpoint generator |
 | `docs/gfx942-notes.md` | Root-cause and workaround notes |
+| `docs/dp8-ep8-nuance-2026-12-28.md` | DP8+EP8 single-stream penalty vs the high-concurrency long-context crossover (AMD gfx942 data) |
 | `docs/vllm-rs-vendor-audit.md` | vllm-rs vendor-binary supply-chain audit: the multimodal gates, PR #77220, from-source rebuild recipe |
 | `docs/load-review-2026-12-26.md` | 84-min load and log review: anomalies, latency histograms, cache/offload numbers, recommendations |
 | `docs/stall-research-2026-12-26.md` | Slack/Jira/upstream evidence for the stall candidates, reconciled with the forensics; live measurements |
@@ -773,7 +774,10 @@ suspected but not confirmed. Untested mitigation candidates are tracked in
   near-HBM reload latency with `--disable-extensible-kv-cache`, and enabling
   it adds a layout requirement and startup risk for no measured gain.
 - **DP8+EP8 is slower than TP8** for single-stream decode and prefill; see
-  the measurements in Known limitations.
+  the measurements in Known limitations. It wins aggregate throughput only
+  for high-concurrency long-context batch traffic (AMD GLM-5.3-FP8 c=128),
+  not for the interactive/1M path; see
+  [docs/dp8-ep8-nuance-2026-12-28.md](docs/dp8-ep8-nuance-2026-12-28.md).
 
 ## Known limitations
 
@@ -795,8 +799,14 @@ suspected but not confirmed. Untested mitigation candidates are tracked in
   ~120 tok/s. At 1M context MTP=5 measured 88.01 tok/s versus 86.75 tok/s for
   MTP=3 (single run).
 - **TP8, not DP8+EP8:** FP8 DP8+EP8 works with the AITER FP8 backend but is
-  slower for single-stream decode (63.7 tok/s) and prefill (21.6 s for 32K),
-  so the recipe uses TP8.
+  slower for single-stream decode (63.7 tok/s) and prefill (21.6 s for 32K vs
+  9.45 s) because TP=1 puts all 64 attention heads and the DSA indexer on one
+  GPU, replicates the non-expert weights, and does not get the gfx950 fused
+  dual-bank MLA kernel. Keep TP8 for interactive/1M traffic. AMD's GLM-5.3-FP8
+  gfx942 benchmark (vLLM 0.28.0, 202,752-token window, c=128) does show a
+  long-context batch crossover: DP8+EP8 +147% at 96K/32K but -26% at 8K/1K,
+  with worse median TPOT in both. See
+  [docs/dp8-ep8-nuance-2026-12-28.md](docs/dp8-ep8-nuance-2026-12-28.md).
 - **Prefill:** the 4096-token budget is enabled by the chunked `fused_q`
   wrapper. A 252,990-token prompt takes about a minute end-to-end. The FP8 KV
   1M configuration uses an 8192-token budget; a 1,021,735-token prompt takes

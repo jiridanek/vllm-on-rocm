@@ -123,10 +123,15 @@ whole prefix cache).
 | batched-tokens 16384 | after the desync fix; speculative gains (weight re-reads are sub-second; attention compute dominates) |
 | max-num-seqs 16 | only for heterogeneous short-tail traffic with kv < 75% |
 | node-level THP (shmem_enabled=within_size) | node2 only, approved; tier unmap 22 s -> <1 s |
+| DP8+EP8 for long-context batch traffic | only if traffic shifts to many concurrent long-context sessions (AMD GLM-5.3-FP8 gfx942 c=128: +147% at 96K/32K, -26% at 8K/1K; worse median TPOT in both); no 1M DEP config is published; do not retest for the interactive 1M workload |
 
-Retired with evidence: DP8+EP8 (63.7 vs 134.9 tok/s on gfx942), image-cap
+Retired for the current interactive/1M workload, with evidence: DP8+EP8
+(63.7 vs 134.9 tok/s on gfx942; see
+[dp8-ep8-nuance-2026-12-28.md](dp8-ep8-nuance-2026-12-28.md)), image-cap
 trim (567 tokens), FP8 MoE padding (no-op), Octave/TurboQuant KV dtypes
-(incompatible with the sparse-MLA layout).
+(incompatible with the sparse-MLA layout). The DP8+EP8 exception for
+high-concurrency long-context batch traffic is the gated follow-up row above,
+not a general replacement.
 
 ## Artifacts
 
@@ -142,3 +147,4 @@ trim (567 tokens), FP8 MoE padding (no-op), Octave/TurboQuant KV dtypes
 - [canonical-manifest-2026-12-27.md](canonical-manifest-2026-12-27.md)
 - [stats-recheck-2026-12-28.md](stats-recheck-2026-12-28.md)
 - [stall-research-2026-12-26.md](stall-research-2026-12-26.md)
+- [dp8-ep8-nuance-2026-12-28.md](dp8-ep8-nuance-2026-12-28.md)

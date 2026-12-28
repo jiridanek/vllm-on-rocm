@@ -110,9 +110,18 @@ It is the recommended configuration:
 | FP8 TP8+EP8, AITER FP8 | 109.41 | 7.09 s |
 
 FP8 DP8+EP8 is functional but slower for single-stream decode and prefill, so
-TP8 remains the recommended topology. The MXFP8 Triton MoE backend rejects
-EP parallel configurations, and Inductor/PIECEWISE compilation rejects the
-MXFP8 backend on ROCm; both paths are therefore not used.
+TP8 remains the recommended topology. DP8+EP8 is TP=1: every rank replicates
+the non-expert weights and runs all 64 attention heads and the DSA indexer
+(TP8 runs 8 local heads); the gfx950 fused dual-bank MLA kernel is not
+available on gfx942 (Triton sparse MLA plus merge), and each of the 103 MoE
+slots pays an XGMI all-to-all. AMD's GLM-5.3-FP8 gfx942 benchmark
+(vLLM 0.28.0, 202,752-token window, c=128) does find a long-context batch
+crossover: DP8+EP8 +147% at 96K/32K, -26% at 8K/1K, with worse median TPOT
+in both. Do not extrapolate this to GLM-5.4 1M; see
+[dp8-ep8-nuance-2026-12-28.md](dp8-ep8-nuance-2026-12-28.md). The MXFP8
+Triton MoE backend rejects EP parallel configurations, and
+Inductor/PIECEWISE compilation rejects the MXFP8 backend on ROCm; both paths
+are therefore not used.
 
 ## Not validated
 
