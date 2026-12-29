@@ -1,0 +1,9 @@
+2026-12-29T12:06:38.684383202Z received shutdown signal (SIGTERM), shutting down
+2026-12-29T12:06:38.748138276Z [shutdown] EngineCore process manager: using 135.0s cleanup grace after immediate request abort
+2026-12-29T12:06:38.748167582Z [shutdown] Process manager: send sigterm to process EngineCore
+2026-12-29T12:06:38.748506718Z [shutdown] EngineCore: trigger received signal=SIGTERM
+2026-12-29T12:06:38.748843125Z [shutdown] EngineCore: start mode=abort timeout=0s
+2026-12-29T12:06:38.748876019Z [shutdown] EngineCore: request processing complete; starting resource teardown
+2026-12-29T12:06:38.748913007Z [shutdown] EngineCore: exiting busy loop
+2026-12-29T12:06:38.750486059Z [shutdown] Executor: waiting for worker exit count=8
+2026-12-29T12:06:56.168329250Z [shutdown] Executor: all workers exited gracefully

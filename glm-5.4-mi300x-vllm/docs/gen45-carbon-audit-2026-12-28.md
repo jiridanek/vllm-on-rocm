@@ -429,3 +429,33 @@ pools are identical, so wave admission is identical by construction.
 
 Final config stands: TP8 + 16k + fixed 2048 + 1024 GiB tier +
 sync_load_budget_bytes 16 GiB.
+
+## Drain measurement: what is actually slow (2026-12-29)
+
+Measured end-to-end on a healthy 11h-serving pod (gen 53 rollout, captured in
+experiments/drain-20261229/):
+
+| stage | elapsed |
+|---|---|
+| SIGTERM -> EngineCore abort-mode teardown starts | <0.1 s |
+| all 8 workers exited gracefully | **17.4 s** |
+| container process exit (log stream ends) | +2 s |
+| kubelet/CRI-O pod-object teardown | +35 s |
+| **total pod deletion** | **~55 s** |
+
+The VLLM_WORKER_SHUTDOWN_TIMEOUT_SECONDS=135 path is not the slow part; it has
+never been exceeded on a healthy pod (17-18 s across all captures). What looks
+like a "slow drain" from the outside decomposes into:
+
+1. **The replacement-boot KFD wedge (21-29 min, 6 of 7 clean-exit boots now)** -
+  the dominant cost of every rollout; looks like a stuck deployment.
+2. **~35 s of kubelet-side pod-object teardown** after the engine process is
+  already gone (pod shows Terminating with a silent log).
+3. **Force-kill exits only**: the DP8 host-OOM case force-killed EngineCores
+  5 s after SIGTERM (a separate hard-coded 5 s timer in the process manager,
+  vllm/v1/utils.py shutdown(), not the 135 s env), leaving one GPU holding
+  ~175 GiB for ~10 min of kernel-side reclaim that then blocked the retry boot.
+
+Also: sync_load_budget_bytes removed from the canonical manifest this rollout
+(turn-3 regression 273->338 s outweighed the turn-2 win; 4.53 s of in-step
+stalls; see the correction in the Sync-load budget section).

@@ -66,8 +66,10 @@ spec:
             - fp8_e4m3
             - --kv-offloading-size
             - "1024"
-            - --kv-transfer-config
-            - '{"kv_connector": "OffloadingConnector", "kv_role": "kv_both", "kv_connector_extra_config": {"sync_load_budget_bytes": 17179869184}}'
+            # sync_load_budget_bytes removed 2026-12-29: an opt-in same-step
+            # load knob whose benefit did not hold up in A/B (turn-2 234->211 s,
+            # turn-3 273->338 s) and which stalls every running request while a
+            # load runs. Default (0, async loads) in effect. vllm#78569.
             - --kv-cache-metrics
             - --disable-extensible-kv-cache
             - --compilation-config
