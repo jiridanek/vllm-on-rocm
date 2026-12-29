@@ -100,12 +100,12 @@ be filed upstream on the ring-buffer theory.
 
 **Does 1024 pay rent?** On gen 45: `external_prefix_cache_hits_total` = **0**
 of 4,059,878 queries, while 1.55 TB was stored (11,544 stores, ~134 MB each).
-Even granting that gen-45 traffic was distinct-context test traffic, the tier's
-known load-path defect (upstream draft 03: async loads arrive after prefill
-recomputes the blocks) means hits translate to savings only via the GPU
-prefix cache, not the host tier. Kept for now because it is free at runtime
-(0 hits = 0 loads); a dedicated removal arm (drop `--kv-offloading-size`,
-re-measure warm turns + 10×300k) is the clean experiment.
+The 0 is fully explained by the traffic: gen 45 only served distinct-context
+probes (no replays), so there was nothing in the tier to hit. (The earlier
+"async loads arrive after prefill recomputes" theory is WITHDRAWN — see the
+correction under "Sync-load budget".) Kept pending a removal arm (drop
+`--kv-offloading-size`, re-measure warm turns), which was run on 2026-12-29
+and settled the question: see "Rent-check arm".
 
 ## 5. NVMe layout — no unmounted drives; `/var` warning valid
 
@@ -243,10 +243,10 @@ cost again. 2048 is the sweet spot for mixed interactive/aggregate traffic.
 
 ### Sync-load budget (gen 48)
 
-The connector source has the exact knob for the draft-03 race:
+The connector has an opt-in same-step load knob:
 `sync_load_budget_bytes` in `kv_connector_extra_config` (default 0 = every
 load async). A hit whose bytes fit the per-step budget is loaded
-synchronously before scheduling, so it lands before prefill recomputes.
+synchronously before scheduling instead of being loaded asynchronously.
 Deployed as `--kv-transfer-config` with OffloadingConnector + kv_both +
 `sync_load_budget_bytes: 17179869184` — 16 GiB, about 335k tokens per rank
 per step at the measured ~50 KiB/token/rank, sized to cover a full
@@ -265,13 +265,26 @@ history-replay test that showed zero tier activity on gen 45:
 | turn-3 TTFT p50 | 272.8 s | 338.4 s (worse; run variance high) |
 | per-request cached_tokens | 0 | not reported by the API this run |
 
-The loads no longer lose the race to recompute — the draft-03 mechanism is
-directly addressed by `sync_load_budget_bytes`. The TTFT benefit is modest
-because hit coverage is partial (store granularity/coverage and GPU-pool
-eviction interplay; ~65% of turn-1 tokens appear stored); a clean
-tier-removal arm is still the right test of whether the 1024 GiB tier pays
-rent. Decision: keep the sync budget (validated, negligible cost); amend
-upstream draft 03 to mention the knob as a workaround.
+**Correction (2026-12-29, after upstream maintainer review of
+[vllm#78569](https://github.com/vllm-project/vllm/issues/78569)):** the
+"async loads lose the race to prefill recompute" theory this section
+originally argued is WRONG and is withdrawn. An async hit does not race
+prefill — the scheduler gives the request zero new tokens and parks it in
+`WAITING_FOR_REMOTE_KVS` until the load completes (scheduler.py:1595 in our
+build). The "0 → 25.7%" line in the table above is also not a like-for-like
+comparison: the 0-hit pod (gen 45) had only served distinct-context probes,
+so it had nothing to hit, while the budget run was the first traffic on a
+fresh pod. The table therefore shows what the tier does on replay traffic,
+not what the budget adds.
+
+What the budget actually adds is not established. The only genuine
+async-vs-budget comparison is two single warm-replay runs: turn-2 TTFT
+234.4 s (async) vs 210.6 s (budget), turn-3 272.8 s vs 338.4 s — one win and
+one loss. A same-step load also stalls every running request by construction
+(4.53 s cumulative over 32 loads here, ~142 ms each), which is why the
+default is 0. The budget stays in the canonical config for now only because
+the rent-check arm below was measured with it in place; whether it earns
+its stall is an open A/B (use the upstream budget benchmark, #73799).
 
 ### TP8+EP8 (DP=1) arm (gen 49)
 
@@ -386,7 +399,10 @@ In ~/.dsh/profiles/web/cordis.patch.yml for the rocm-glm54 route:
 
 ## Rent-check arm: does the 1024 GiB host tier pay rent? (2026-12-29)
 
-**Yes - restore and keep the tier + sync budget.** A/B on the identical
+**Yes - restore and keep the tier.** (Scope note: this A/B measures tier vs
+no tier; the budget was present on the tier side only, so it does not isolate
+the budget's own contribution - see the correction under "Sync-load budget".)
+A/B on the identical
 8-session 3-turn history-replay test (12 requests/turn, ~170k-token turn-1
 prompts):
 
@@ -401,9 +417,12 @@ Carbon's premise that dropping the tier frees connector staging VRAM is
 to the with-tier pool. The connector's device-side cost is zero (consistent
 with the source audit: only O(descriptor) device allocations). The tier's
 costs are host-side only (1 TiB shmem + ~2.3 GiB page tables on a 2 TB node)
-and ~142 ms/load of step blocking. With the sync budget it converts a 47%
-turn-2 TTFT regression into a win; without the sync budget (the old default)
-the tier is dead weight (0 hits).
+and ~142 ms/load of step blocking (the step-blocking part applies only with
+the sync budget enabled). The 47% turn-2 win is attributable to the tier:
+production traffic with the default async path also showed the tier serving
+81.3% of prompt tokens (load review 2026-12-26). The earlier claim that the
+tier is "dead weight without the sync budget" rested on the withdrawn race
+theory and on a 0-hit pod that had no replay traffic; it is withdrawn.
 
 The calibrated 10x300k cold-wave boundary was not re-run on this arm: the
 pools are identical, so wave admission is identical by construction.

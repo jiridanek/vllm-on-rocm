@@ -1,54 +1,49 @@
-# [vLLM] OffloadingConnector CPU tier: async loads lose the race to prefill recompute; sync_load_budget_bytes fixes it but defaults to 0
+# [vLLM] OffloadingConnector CPU tier: document sync_load_budget_bytes (opt-in same-step load) and that --kv-offloading-size is per DP rank
 
 **Environment:** vLLM 0.34.1rc1.dev316+gd2bc78fe4 (ROCm), OffloadingConnector
 via `--kv-offloading-size 1024` (1 TiB host tier), 8x MI300X, TP8.
 
-## Symptom
+## Correction (2026-12-29, after maintainer review)
 
-The tier stores prompt KV eagerly (2.3 GB/s during prefill; TBs lifetime)
-but almost never accelerates warm turns: `external_prefix_cache_hits_total`
-was 0 of 4.06M queried tokens on a day of traffic, and per-request
-`cached_tokens` is 0 even on byte-identical history replay. The scheduler
-admits the request and prefill chunks start immediately; host-to-GPU DMA
-completes afterwards (deferred lookups >10 s in 77% of cases), so the hit
-arrives after the blocks were recomputed.
+My original framing ("async loads lose the race to prefill recompute") was
+wrong and is withdrawn. An async hit does NOT race prefill: the scheduler
+gives the request zero new tokens and parks it in `WAITING_FOR_REMOTE_KVS`
+until the load completes (scheduler.py:1595 in our build; upstream lines cited
+by @sohom-cs in the issue thread).
 
-## Root cause and workaround
+The "0 -> 25.7% hits" comparison I quoted was also not like-for-like: the
+0-hit pod had only ever served distinct-context probes (10x300k, no replays),
+so 0 external hits is the expected result for that traffic and says nothing
+about the budget. The budget run was the first traffic on a fresh pod with an
+empty tier, so tier carry-over does not explain its hits either. The only
+genuine async-vs-budget comparison is two single warm-replay runs:
 
-The connector has the exact knob for this, but it defaults to 0 (all loads
-async): `kv_connector_extra_config.sync_load_budget_bytes` (read in
-`vllm/v1/kv_offload/.../state.py`, enforced by
-`OffloadingConnectorScheduler._reserve_sync_load`). A hit whose bytes fit
-the per-step budget is loaded synchronously before the request is scheduled.
-
-Validated with `sync_load_budget_bytes: 17179869184` (16 GiB ~ 335k tokens
-per rank per step at ~50 KiB/token/rank):
-
-| metric | default (0) | 16 GiB |
+| warm replay, TTFT p50 | async only (budget 0) | budget 16 GiB |
 |---|---:|---:|
-| external_prefix_cache_hits_total | 0 of 4.06M | 639,232 of 2.49M (25.7%) |
-| bytes loaded back to GPU | 0 | 247.8 GB in 32 loads |
-| load DMA rate | - | ~54.6 GB/s aggregate |
-| sync-load step blocking | - | 4.53 s total, ~142 ms/load |
-| warm-turn-2 TTFT p50 (8 sessions, 3-turn replay) | 234 s | 211 s |
+| turn 2 | 234.4 s | 210.6 s |
+| turn 3 | 272.8 s | 338.4 s |
 
-**Ask:** default `sync_load_budget_bytes` to something non-zero for local
-CPU/shmem tiers (or scale it with `cpu_bytes_to_use`), and document the knob.
-We assume the 0 default exists because a synchronous in-step load halts the
-engine if the backend stalls - reasonable for remote tiers, but for local
-pinned shmem the DMA is ~55 GB/s and blocking is ~142 ms/load, a good trade.
+One win and one loss across one run each: this does not establish a benefit
+from the budget. The default of 0 is the right default, because a same-step
+load holds up every running request (measured here: 4.53 s cumulative over 32
+loads, ~142 ms each, on a local pinned tier).
 
-## Second finding: DP>1 pins DP x tier of host memory
+## What remains actionable
 
-With `--data-parallel-size 8` and `--kv-offloading-size 1024`, the eight
-co-located DP engines do NOT share `SharedOffloadRegion`; each connector
-fell back to its own pinned (`pin_memory=True`) host allocation, and the
-pod OOM'd in `torch.zeros(..., pin_memory=pin_memory)` at boot (8x the
-tier in page-locked host memory). Dropping offloading under DP>1, or
-splitting `cpu_bytes_to_use` per engine explicitly, is required.
+1. **Docs: `--kv-offloading-size` is allocated per DP rank**, not shared
+   across co-located DP engines. With `--data-parallel-size 8
+   --kv-offloading-size 1024`, boot failed in
+   `torch.zeros(..., pin_memory=True)` in the CPU offload worker: 8 x 1 TiB of
+   page-locked memory on a ~2 TiB host. The docs only describe the TP split.
+   Sharing one buffer per host is tracked in RFC #78261.
+2. **Docs: `kv_connector_extra_config.sync_load_budget_bytes`** (default 0) is
+   the opt-in knob for loading a hit within the same step. We could not find
+   it documented; #73799 benchmarks budgets on TTFT / inter-token latency.
 
-**Evidence:** `experiments/baseline/results/gen48-realistic-traffic-syncbudget-20261228.json`
-(warm replay with/without the budget); DP8 boot logs with the pinned-allocation
-OOM tracebacks.
+**Evidence:**
+`experiments/baseline/results/gen48-realistic-traffic-syncbudget-20261228.json`
+(budget run, fresh pod) and
+`realistic-traffic-warm-20261228.json` (async-only run); DP8 boot logs with the
+pinned-allocation traceback.
 
-*Filed as [vllm-project/vllm#78569](https://github.com/vllm-project/vllm/issues/78569) on 2026-12-29.*
+*Filed as [vllm-project/vllm#78569](https://github.com/vllm-project/vllm/issues/78569) on 2026-12-29; retitled to docs scope after maintainer review.*
