@@ -516,3 +516,38 @@ a node reboot is the only local shortcut and is not worth it for 15 min.
 The DP8 force-kill path (process manager's hard-coded 5 s SIGTERM->SIGKILL
 in vllm/v1/utils.py, not the 135 s env) is documented above; it is the
 remaining crash-path gap and belongs upstream.
+
+## Kill-path test matrix: what the drain actually is (2026-12-29)
+
+Full matrix in experiments/drain-20261229/kill-matrix-20261229.md. Headlines:
+
+| exit | state | VRAM drain |
+|---|---|---|
+| Graceful SIGTERM, 1-TiB tier, serving (scale-0, no replacement pod) | full | **17.8 min** |
+| Same, with gated replacement pod (gen55) | full | 15.8 min |
+| Preemption eviction mid-weight-load, NO tier (rhaiis glm-5-3) | ~120 GiB weights only | **<=23 s** |
+| Historical gen52 exit, NO tier, full serving | full minus tier | <=2 min (clean next boot) |
+
+1. **The drain is carried by the tier, not the GPUs.** Every no-tier exit
+   drains in seconds-to-2-min on identical hardware; every tier exit takes
+   15-18 min. Contention ruled out (identical drain with no pod running).
+   Mechanism (suspected): the tier's cudaHostRegister'd 1-TiB of 4-KiB
+   pinned pages (~271M mappings) tears down on the kernel's deferred
+   workqueue at process death, clogging the serial queue through which VRAM
+   BO teardown must also flow. The graceful-exit log shows no unregister
+   activity - the connector has an unregister path but nothing indicates it
+   runs at shutdown.
+2. **Scale-to-zero is a trap on this cluster:** the moment the 8 devices
+   freed, the rhaiis-midstream GPU pool (low-priority, -1000000) scheduled a
+   glm-5-3 pod onto node2; its first start crashed against the still-
+   draining VRAM (the exact failure mode the gate prevents), restarted, and
+   began loading weights. Recovery via PriorityClass preemption
+   (gpu-high-purity 999999 > low-priority) evicted it in 6 s and my pod
+   took the node back: **scale-up to Ready in 7.5 min**, gate fast path
+   (0 s VRAM wait, 122 s soak+probe, 5 min boot).
+3. **Fast-restart ranking:** (a) keep the gate - absorbs the tier drain
+   safely, restarts ~23 min; (b) upstream fix - explicit unregister at
+   graceful shutdown (posted to vllm#78569), would cut restarts to ~8 min;
+   (c) shrink the tier to 512 GiB - roughly halves the drain, rent trade
+   untested; (d) THP - still rejected (GPU-2619). The 120 s soak is
+   retained as margin; the kfd probe is the authoritative signal.
