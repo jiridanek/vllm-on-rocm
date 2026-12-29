@@ -374,3 +374,39 @@ flush_workqueue D-state watchdog at boot would remove the guesswork.
 Carbon's two mitigation suggestions were already in place:
 terminationGracePeriodSeconds is 180 (> the 135 s env) and the pod already
 runs Burstable (cpu 24 / memory 1200Gi requests).
+
+## DSH client policy locked (2026-12-29)
+
+In ~/.dsh/profiles/web/cordis.patch.yml for the rocm-glm54 route:
+- maxTokens 131072 -> 16384 (tool turns never need more; keeps sessions
+  inside the compaction window between trigger and next-turn compaction)
+- compaction thresholdRatio 0.2 -> 0.28 (trigger ~294k of 1,048,576):
+  4 concurrent sessions fit the 1.29M-token pool with 16k headroom
+- retainRatio 0.05 unchanged (~52k retained); leader-priming unchanged
+
+## Rent-check arm: does the 1024 GiB host tier pay rent? (2026-12-29)
+
+**Yes - restore and keep the tier + sync budget.** A/B on the identical
+8-session 3-turn history-replay test (12 requests/turn, ~170k-token turn-1
+prompts):
+
+| turn (TTFT p50) | no tier (gen 52) | tier + 16 GiB sync (gen 48) |
+|---|---:|---:|
+| 1 (all-cold, noise) | 584.0 s | 442.9 s |
+| 2 | 397.9 s | **210.6 s (-47%)** |
+| 3 | 339.3 s | 338.4 s (tie) |
+
+Carbon's premise that dropping the tier frees connector staging VRAM is
+**refuted at boot**: the no-offload pool is 1,286,846 tokens - byte-identical
+to the with-tier pool. The connector's device-side cost is zero (consistent
+with the source audit: only O(descriptor) device allocations). The tier's
+costs are host-side only (1 TiB shmem + ~2.3 GiB page tables on a 2 TB node)
+and ~142 ms/load of step blocking. With the sync budget it converts a 47%
+turn-2 TTFT regression into a win; without the sync budget (the old default)
+the tier is dead weight (0 hits).
+
+The calibrated 10x300k cold-wave boundary was not re-run on this arm: the
+pools are identical, so wave admission is identical by construction.
+
+Final config stands: TP8 + 16k + fixed 2048 + 1024 GiB tier +
+sync_load_budget_bytes 16 GiB.
