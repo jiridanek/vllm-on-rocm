@@ -33,7 +33,19 @@ spec:
           # serving config). Comments stay OUTSIDE the folded args scalar -
           # inside it they comment out every flag after them.
           # Explicit argv list: comments can never truncate flags here.
-          command: ["vllm"]
+          # Boot gate (2026-12-29): absorbs the KFD first-open wedge
+          # (kfd_open -> kfd_create_process -> __flush_workqueue, 21-29 min,
+          # 6 of 7 clean-exit boots) in a probe holding zero GPU state, and
+          # waits out kernel VRAM reclaim after force-kill exits (~175 GiB,
+          # ~10 min) instead of crash-looping the free-memory check. Measured
+          # graceful-exit drain: 15 min plateau then burst release (gen55).
+          # Gate worst case 30+2+probe fits the 61-min startupProbe budget.
+          # exec keeps vllm as PID 1; args stay an argv list.
+          command:
+            - bash
+            - -c
+            - 'set -u; log(){ echo "[gpu-boot-gate] $(date -u +%FT%TZ) $*"; }; t0=$SECONDS; maxv(){ m=0; for c in /sys/class/drm/card*/device/mem_info_vram_used; do v=$(($(cat $c 2>/dev/null || echo 0)/1073741824)); [ $v -gt $m ] && m=$v; done; echo $m; }; while :; do m=$(maxv); if [ $m -lt 10 ]; then log "VRAM drained (max ${m}G) after $((SECONDS-t0))s"; break; fi; if [ $((SECONDS-t0)) -ge 1800 ]; then log "CAP: proceeding with max ${m}G after ${SECONDS}s"; break; fi; log "VRAM drain wait: max card ${m}G"; sleep 10; done; log "kfd soak 120s (teardown quiescence after prior pod exit)"; sleep 120; log "kfd probe: opening /dev/kfd"; ( while :; do sleep 10; log "kfd open still blocked, $((SECONDS-t0))s since gate start"; done ) & wd=$!; if { exec 3<>/dev/kfd; } 2>/dev/null; then sleep 2; exec 3>&-; log "kfd probe OK after $((SECONDS-t0))s"; else log "kfd probe open FAILED, proceeding to engine"; fi; kill $wd 2>/dev/null; log "gate done in $((SECONDS-t0))s, exec vllm"; exec vllm "$@"'
+            - --
           args:
             - serve
             - /modelcache/GLM-5.4-FP8

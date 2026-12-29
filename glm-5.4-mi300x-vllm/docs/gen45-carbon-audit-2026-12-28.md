@@ -459,3 +459,60 @@ like a "slow drain" from the outside decomposes into:
 Also: sync_load_budget_bytes removed from the canonical manifest this rollout
 (turn-3 regression 273->338 s outweighed the turn-2 win; 4.53 s of in-step
 stalls; see the correction in the Sync-load budget section).
+
+## Boot gate: the wedge designed out (2026-12-29, gen55)
+
+The 21-29 min replacement-boot wedge and the post-force-kill VRAM straggler
+are both symptoms of one kernel behavior: the previous pod's GPUVM/BO teardown
+runs in kfd_process_wq, and the next kfd_open blocks on that queue
+(__flush_workqueue) while it finishes. The boot gate (manifest 02, command
+wrapper) moves the wait out of EngineCore into a bash process holding zero
+GPU state, and sequences it:
+
+1. VRAM drain wait: poll /sys/class/drm/card*/device/mem_info_vram_used
+   every 10 s until max card < 10 GiB (cap 30 min in the committed manifest;
+   the gen55 pod ran 20 min).
+2. 120 s quiescence soak.
+3. kfd probe: open /dev/kfd with a 10 s watchdog logging every blocked
+   interval; the probe absorbs any residual queue flush.
+4. exec vllm (still PID 1; argv list unchanged).
+
+**First gated rollout (gen55, measured end-to-end in
+experiments/drain-20261229/):**
+
+| event | time |
+|---|---|
+| apply / SIGTERM | 14:02:52 |
+| old pod all workers exited gracefully | 14:03:05 (17 s) |
+| old pod object gone | 14:03:37 |
+| gate first VRAM sample | 14:03:46 - **172 GiB on max card** |
+| VRAM plateau (kernel workqueue, no visible progress) | 14:03-14:18.7 (15 min) |
+| burst release (max card 172 -> 0 GiB in one 10 s sample) | 14:18:57 |
+| soak ends, kfd probe | 14:20:57 |
+| **kfd probe returns OK** | **2 s** (no wedge) |
+| exec vllm -> Ready | 14:25:56 (5 min, normal boot) |
+| **total rollout** | **23 min, fully logged, 0 restarts, 0 wedges** |
+
+Key findings this produced:
+
+- **A fully graceful exit still leaves ~170 GiB/card of kernel-side
+  residue** (6 of 8 cards; 2 released early). The drain is invisible to
+  userspace: 15 min flat plateau, then a burst release. This is why
+  "graceful" exits wedged the next boot just as often as dirty ones - the
+  wedge was never about exit cleanliness, it was the drain itself.
+- **The kfd probe after a completed drain returns in 2 s.** The wedge is not
+  a stochastic hang - it is deterministic queue-wait that a completed drain
+  eliminates. The 120 s soak is retained as margin, not as the mechanism.
+- Wall-clock is NOT shortened (the ~15 min kernel work is irreducible from
+  userspace); what is eliminated is the silent D-state hang, the
+  memory-check crash loop (the DP8 retry pattern), and the invisibility -
+  every phase is now a log line with a timestamp.
+
+What remains kernel-side: the serial per-card teardown (~15 min after
+graceful exit, ~10 min for a single force-killed card). Shortening that is
+an amdgpu/kfd question (upstream vllm#78570 tracks the visibility part);
+a node reboot is the only local shortcut and is not worth it for 15 min.
+
+The DP8 force-kill path (process manager's hard-coded 5 s SIGTERM->SIGKILL
+in vllm/v1/utils.py, not the 135 s env) is documented above; it is the
+remaining crash-path gap and belongs upstream.
